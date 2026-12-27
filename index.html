@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cờ Tướng Online: tìm trận nhanh, xếp hạng, chơi miễn phí</title>
+<meta name="description" content="Chơi cờ tướng online miễn phí ngay trên trình duyệt, không cần cài đặt. Tìm trận nhanh, leo 10 bậc xếp hạng, hoặc tạo phòng riêng mời bạn bè. Chạy được trên điện thoại và máy tính.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Cờ Tướng Online">
+<meta property="og:description" content="Tìm trận nhanh, leo hạng, hoặc tạo phòng riêng mời bạn bè.">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="canonical" href="https://nhunaru.github.io/">
+<meta property="og:url" content="https://nhunaru.github.io/">
+<meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"};</script>
+<style>
+  :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
+    --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Noto Serif",serif; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; min-height:100vh; color:var(--ink); background:#1a0d07;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display:flex; flex-direction:column; align-items:center; padding:14px 14px 28px;
+  }
+  /* Mặt bàn gỗ, sáng ở giữa và tối dần ra mép */
+  body::before {
+    content:""; position:fixed; inset:0; z-index:-1;
+    background:radial-gradient(ellipse 85% 75% at 42% 38%, rgba(52,24,8,.25), rgba(20,8,3,.72) 70%, rgba(10,4,1,.9)), url(assets/table.webp) center / cover;
+  }
+  header { width:100%; max-width:1080px; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  h1 { margin:0; font-size:25px; line-height:1.1; letter-spacing:.04em; font-family:var(--serif); text-shadow:0 2px 3px rgba(0,0,0,.6); }
+  h1 a { color:var(--gold); text-decoration:none; }
+  h2 { margin:0; font-family:var(--serif); font-size:21px; color:var(--gold); }
+
+  /* Tấm gỗ sẫm viền đồng, dùng cho mọi khung */
+  .panel {
+    background:linear-gradient(#4b2815, #331809 55%, #29130a);
+    border:1px solid #1c0c05; border-radius:10px;
+    box-shadow:inset 0 0 0 1px var(--line), inset 0 2px 0 rgba(255,225,170,.12), 0 10px 22px rgba(0,0,0,.5);
+  }
+  .btn {
+    display:inline-block; padding:11px 18px; border-radius:8px; border:0; cursor:pointer;
+    background:linear-gradient(#f0c676, #bd8233); color:#2b1a0c; font:inherit; font-weight:700; font-size:15px;
+    box-shadow:inset 0 1px 0 rgba(255,245,215,.6), 0 3px 0 #6f4618, 0 7px 14px rgba(0,0,0,.4); text-decoration:none; white-space:nowrap;
+  }
+  .btn:hover { filter:brightness(1.07); }
+  .btn:active { transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,245,215,.6), 0 1px 0 #6f4618; }
+  .btn.ghost { background:rgba(20,8,3,.45); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); font-weight:600; }
+  .btn.danger { background:linear-gradient(#c94f42, #8e261c); color:#fff; box-shadow:inset 0 1px 0 rgba(255,210,200,.35), 0 3px 0 #531510; }
+  :focus-visible { outline:3px solid #ffd54a; outline-offset:2px; }
+
+  /* Trang chủ */
+  .home { width:100%; max-width:1080px; margin-top:14px; display:grid; grid-template-columns:1.15fr 1fr; gap:18px; align-items:stretch; }
+  .hero { position:relative; overflow:hidden; min-height:420px; }
+  .hero img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:45% 60%; }
+  .hero::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px var(--line); background:linear-gradient(rgba(16,6,2,.82), rgba(16,6,2,.35) 27%, transparent 42%); }
+  .hero p { position:relative; z-index:1; margin:0; padding:22px 24px; max-width:21em; font-family:var(--serif); font-size:23px; line-height:1.3; text-wrap:balance; text-shadow:0 2px 6px #000; }
+  .create { padding:20px 22px 24px; }
+  fieldset { border:0; margin:18px 0 0; padding:0; min-width:0; }
+  legend { padding:0; margin-bottom:8px; font-size:14px; color:var(--soft); }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(76px, 1fr)); gap:8px; }
+  .opts.three { grid-template-columns:repeat(3, 1fr); }
+  .opts label { position:relative; cursor:pointer; }
+  .opts input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; }
+  .opts span {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:42px; height:100%; padding:6px 4px; text-align:center;
+    font-size:15px; border-radius:8px; background:rgba(16,6,2,.5); box-shadow:inset 0 2px 5px rgba(0,0,0,.45), inset 0 0 0 1px rgba(233,183,92,.14);
+  }
+  .opts label:hover span { background:rgba(70,36,14,.6); }
+  .opts input:checked + span { background:linear-gradient(#f0c676, #c68c3b); color:#2b1a0c; font-weight:700; box-shadow:inset 0 1px 0 rgba(255,245,215,.6), 0 2px 5px rgba(0,0,0,.45); }
+  .opts input:focus-visible + span { outline:3px solid #ffd54a; outline-offset:2px; }
+  .opts .duo { display:flex; height:54px; }
+  .opts .duo img { width:58px; height:58px; margin:-2px -10px; }
+  .tabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .tabs button { padding:11px 8px; border:0; border-radius:8px; cursor:pointer; font:inherit; font-size:16px; color:var(--soft); background:rgba(16,6,2,.4); box-shadow:inset 0 0 0 1px rgba(233,183,92,.14); }
+  .tabs button[aria-pressed=true] { color:var(--gold); font-weight:700; background:rgba(110,62,22,.55); box-shadow:inset 0 0 0 1px var(--gold); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+  .field { display:block; font-size:14px; color:var(--soft); }
+  .field input { display:block; width:100%; margin-top:6px; padding:11px 12px; border:0; border-radius:8px; font:inherit; font-size:16px; color:var(--ink); background:rgba(16,6,2,.6); box-shadow:inset 0 2px 5px rgba(0,0,0,.45), inset 0 0 0 1px rgba(233,183,92,.25); }
+  .field input::placeholder { color:#a58d70; }
+  #offBar { width:100%; max-width:1080px; margin:14px 0 0; padding:12px 16px; border-radius:8px; border:1px solid var(--line); background:rgba(16,6,2,.7); font-size:15px; line-height:1.5; }
+  #enterForm .field { margin-top:16px; }
+  #matchForm p { margin:16px 0 0; font-size:15px; line-height:1.5; color:var(--soft); }
+  #matchWait { margin-top:18px; padding:20px 16px; text-align:center; border-radius:8px; background:rgba(16,6,2,.5); }
+  #matchWait b { display:block; font-size:19px; font-variant-numeric:tabular-nums; }
+  #matchWait p { margin:8px 0 0; }
+  #enterHint { margin:18px 0 0; font-size:16px; line-height:1.5; }
+  .create .btn { width:100%; margin-top:22px; padding:14px; font-size:17px; }
+  .recent { grid-column:1 / -1; padding:16px 22px 18px; }
+  .recent p { margin:6px 0 0; font-size:15px; line-height:1.45; color:var(--soft); }
+  #recentList { margin-top:12px; display:grid; gap:8px; color:var(--soft); font-size:15px; }
+  .room { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 10px 8px 14px; border-radius:8px; background:rgba(16,6,2,.5); box-shadow:inset 0 0 0 1px var(--line); }
+  .room a { flex:1 1 180px; min-width:0; color:var(--ink); text-decoration:none; }
+  .room a:hover b { text-decoration:underline; }
+  .room b { display:block; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .room small { display:block; margin-top:2px; font-size:14px; color:var(--soft); }
+
+  /* Bàn cờ: ảnh render bằng Blender (xem thư mục blender), khung 10 x 11 ô, giao điểm đầu cách mép 1 ô */
+  .boardwrap {
+    position:relative; aspect-ratio: 1000 / 1100;
+    grid-area:board; width:max(300px, min(640px, calc(100vw - 554px), calc((100vh - 105px) / 1.1)));
+    background:var(--board, url(assets/board.webp)) center / 100% 100% no-repeat;
+    filter:drop-shadow(0 22px 26px rgba(0,0,0,.55));
+    user-select:none; -webkit-user-select:none; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  #pieces { position:absolute; inset:0; }
+  :where(#pieces) > * { position:absolute; aspect-ratio:1/1; transform:translate(-50%,-50%); pointer-events:none; }
+  .shadow { width:16%; }
+  .piece { width:12%; z-index:2; transition:transform .12s ease; }
+  .piece.sel { transform:translate(-50%,-58%) scale(1.06); z-index:3; filter:drop-shadow(0 0 5px #ffd54a) drop-shadow(0 0 9px #ffb300); }
+  .shadow.sel { transform:translate(-46%,-44%) scale(1.06); opacity:.8; }
+  .dot { width:3%; z-index:4; border-radius:50%; background:radial-gradient(circle at 35% 30%, #a6f5b8, #2fbf5a 55%, #17713a); box-shadow:0 1px 3px rgba(0,0,0,.6), 0 0 9px rgba(80,230,130,.7); }
+  .dot.take { width:10%; margin-top:-.8%; background:none; border:3px solid #46e07a; box-shadow:0 0 8px rgba(70,224,122,.8), inset 0 0 6px rgba(70,224,122,.6); }
+  .last { width:5.5%; z-index:1; border-radius:50%; background:radial-gradient(circle, rgba(255,214,90,.8), rgba(255,200,70,.45) 60%, transparent 72%); }
+  .last.to { width:9.8%; margin-top:-.75%; z-index:3; background:none; border:2px solid #ffd54a; box-shadow:0 0 8px rgba(255,200,60,.9); }
+
+  /* Thông báo hiện ngay trên bàn cờ */
+  .piece.danger { filter:drop-shadow(0 0 4px #ff3b24) drop-shadow(0 0 10px #ff3b24); }
+  .flash, .onboard { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:20; text-align:center; }
+  .flash { padding:.12em .7em .2em; white-space:nowrap; pointer-events:none; font-family:var(--serif); font-weight:700; font-size:clamp(30px, 8vw, 52px); color:#fff3d6; background:linear-gradient(90deg, transparent, rgba(150,22,12,.94) 18%, rgba(150,22,12,.94) 82%, transparent); text-shadow:0 3px 6px rgba(0,0,0,.6); animation:flash 1.8s ease-out both; }
+  @keyframes flash { 0% { opacity:0; transform:translate(-50%,-50%) scale(1.35); } 12%, 75% { opacity:1; transform:translate(-50%,-50%); } 100% { opacity:0; transform:translate(-50%,-50%); } }
+  .onboard { width:min(86%, 380px); padding:18px; cursor:default; }
+  .onboard p { margin:0; font-size:16px; line-height:1.45; }
+  .onboard .big { font-family:var(--serif); font-weight:700; font-size:34px; line-height:1.2; color:var(--gold); }
+  .onboard .big.lost { color:#ff9a8a; }
+  .onboard .row { justify-content:center; }
+  #meme { position:relative; margin:10px 0; aspect-ratio:4 / 3; }
+  #memePic { display:block; width:100%; height:100%; border-radius:8px; box-shadow:0 0 0 2px var(--gold), 0 6px 16px rgba(0,0,0,.5); }
+  #memeSay { position:absolute; right:3%; top:4%; max-width:52%; padding:6px 12px 7px; border-radius:14px; background:#fffaf0; color:#2b1409; font-weight:700; font-size:16px; line-height:1.25; text-wrap:balance; box-shadow:0 3px 8px rgba(0,0,0,.35); }
+  #memeSay::before { content:""; position:absolute; left:-9px; bottom:9px; border:solid transparent; border-width:6px 12px 6px 0; border-right-color:#fffaf0; }
+  #taunt { margin:8px 0 4px; font-family:var(--serif); font-style:italic; font-size:24px; line-height:1.3; }
+  /* Bàn ngọc màu xanh nên dấu nước đi đổi sang màu kem cho dễ thấy */
+  [data-board=boardjade] .dot { background:radial-gradient(circle at 35% 30%, #fff, #ffe9a8 60%, #d9a94a); box-shadow:0 1px 3px rgba(0,0,0,.7), 0 0 8px rgba(255,236,170,.7); }
+  [data-board=boardjade] .dot.take { background:none; border-color:#fff3c4; box-shadow:0 0 8px rgba(255,243,196,.9); }
+  @media (prefers-reduced-motion: reduce) { .flash { animation:none; } }
+
+  /* Màn hình ván cờ: hai người chơi ngồi hai đầu bàn */
+  .game {
+    margin-top:14px; display:grid; gap:14px 24px; justify-content:center;
+    grid-template-columns:128px auto 350px; grid-template-rows:auto 1fr auto;
+    grid-template-areas:"caught board top" "caught board info" "caught board bottom";
+  }
+  .side { display:contents; }
+  #plTop { grid-area:top; } #plBottom { grid-area:bottom; }
+  .info { grid-area:info; align-self:center; padding:18px; }
+  .pl { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px 10px 8px; }
+  .who { flex:1 1 0; display:flex; align-items:center; gap:6px; min-width:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; border-radius:8px; }
+  .who > span { min-width:0; }
+  .who .name, .who .tag { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .who:hover .name { text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
+  .who .ava > img:first-child { width:66px; height:66px; flex:none; filter:drop-shadow(3px 5px 4px rgba(0,0,0,.5)); }
+  .pl .name { font-family:var(--serif); font-weight:700; font-size:20px; line-height:1.2; }
+  .pl .tag { font-size:13px; color:var(--soft); }
+  .pl.active { box-shadow:inset 0 0 0 2px var(--gold), 0 0 22px rgba(233,183,92,.35), 0 10px 22px rgba(0,0,0,.5); }
+  .clock {
+    min-width:122px; padding:6px 12px; text-align:center; border-radius:7px; color:var(--soft);
+    background:#130703; box-shadow:inset 0 3px 8px #000, 0 1px 0 rgba(255,225,170,.16);
+    font-variant-numeric:tabular-nums; font-size:31px; line-height:1.2; font-weight:700;
+  }
+  .pl.active .clock { color:#ffd98a; }
+  .pl .clock.low { color:#ff8a7a; }
+  .status { font-size:16px; line-height:1.5; }
+  .over-banner { margin-top:6px; font-family:var(--serif); font-size:21px; color:var(--gold); font-weight:700; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .prefs { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; }
+  #boards { display:flex; gap:7px; }
+  #boards button { width:38px; height:38px; padding:0; border:0; border-radius:7px; cursor:pointer; background:center / 92% no-repeat, center / cover; box-shadow:inset 0 0 0 1px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.4); }
+  #boards button[aria-pressed=true] { box-shadow:0 0 0 2px #2b1409, 0 0 0 4px var(--gold); }
+  #soundBtn { padding:9px 12px; font-size:14px; }
+  .prefs label { font-size:14px; color:var(--soft); white-space:nowrap; }
+  #vol { flex:1; min-width:0; height:28px; margin:0; accent-color:var(--gold); cursor:pointer; }
+  /* Quân đã ăn: mỗi loại một hình, từ hai quân trở lên thì ghi thêm ×2, ×3 */
+  .caught { grid-area:caught; align-self:center; display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 8px; }
+  .caught h2 { font-size:19px; }
+  .caught p { margin:0; font-size:14px; line-height:1.4; text-align:center; color:var(--soft); }
+  .caught div { display:flex; align-items:center; gap:4px; }
+  .caught img { width:68px; height:68px; margin:-4px; filter:drop-shadow(2px 4px 4px rgba(0,0,0,.5)); }
+  .caught .n { min-width:28px; font-size:22px; font-weight:700; color:var(--gold); }
+  .foot { font-size:13px; color:var(--soft); margin-top:16px; line-height:1.5; }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); max-width:calc(100vw - 28px); background:#2b1a0c; border:1px solid var(--gold); color:var(--ink); padding:11px 16px; border-radius:8px; box-shadow:0 8px 22px rgba(0,0,0,.6); display:none; z-index:10; }
+  .hidden { display:none !important; }
+
+  /* Hồ sơ người chơi */
+  .mebar { display:flex; align-items:center; gap:10px; width:100%; margin-bottom:16px; padding:8px 14px 8px 8px; border:0; border-radius:8px; cursor:pointer; font:inherit; font-size:15px; color:var(--ink); text-align:left; background:rgba(16,6,2,.5); box-shadow:inset 0 0 0 1px var(--line); }
+  .mebar:hover { background:rgba(110,62,22,.5); }
+  .mebar img { width:44px; height:44px; flex:none; }
+  .mebar span { flex:1; min-width:0; }
+  .mebar b { display:block; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mebar small { display:block; font-size:14px; color:var(--soft); }
+  dialog { width:min(400px, calc(100vw - 28px)); padding:22px; border:0; color:var(--ink); scrollbar-color:#9a6a35 #1c0c05; }
+  dialog::backdrop { background:rgba(8,3,1,.7); }
+  .phead { display:flex; align-items:center; gap:14px; }
+  .phead img { width:84px; height:84px; flex:none; margin:-6px; }
+  .phead h2 { overflow-wrap:anywhere; }
+  .phead p { margin:4px 0 0; font-size:15px; color:var(--soft); }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:18px 0 0; }
+  .stats div { padding:10px 14px; border-radius:8px; background:rgba(16,6,2,.5); }
+  .stats dt { font-size:14px; color:var(--soft); }
+  .stats dd { margin:2px 0 0; font-size:25px; line-height:1.2; font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; }
+  .stats .wide { grid-column:1 / -1; display:flex; align-items:center; gap:12px; }
+  .stats .wide img { width:52px; height:52px; margin:-4px; }
+  .stats .wide dd { font-size:19px; }
+  #topList i, #topList em { font-style:normal; }
+  /* Xếp hạng */
+  .ava { position:relative; flex:none; }
+  .ava img { display:block; }
+  .ava .medal { position:absolute; right:-5px; bottom:-5px; width:34px; height:34px; }
+  .rank { display:flex; align-items:center; gap:12px; margin-top:16px; text-align:left; }
+  .rank img { width:76px; height:76px; flex:none; margin:-4px; }
+  .rank > span { flex:1; min-width:0; }
+  .rank b { display:block; font-size:17px; line-height:1.3; }
+  .rank small { display:block; margin-top:5px; font-size:14px; color:var(--soft); }
+  .bar { display:block; height:9px; margin-top:7px; border-radius:5px; overflow:hidden; background:#130703; box-shadow:inset 0 1px 3px #000; }
+  .bar i { display:block; height:100%; border-radius:5px; background:linear-gradient(#f6d58c, #cf9440); }
+  .rank .up { color:#9be28f; } .rank .down { color:#ff9a8a; }
+  #endBox .rank { margin-top:12px; padding:8px 12px; border-radius:8px; background:rgba(16,6,2,.5); }
+  #endBox .rank img { width:58px; height:58px; }
+  #stake { margin-top:8px; font-size:15px; line-height:1.45; color:var(--soft); }
+  #rankBox { width:min(560px, calc(100vw - 28px)); }
+  #rankBox h3 { margin:20px 0 0; font-size:16px; color:var(--gold); }
+  #rankBox p { margin:6px 0 0; font-size:15px; line-height:1.5; color:var(--soft); }
+  #topList { margin:12px 0 0; padding:0; list-style:none; display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; }
+  #topList li { display:flex; align-items:center; gap:10px; padding:6px 14px 6px 12px; border-radius:8px; background:rgba(16,6,2,.5); }
+  #topList li.mine { box-shadow:inset 0 0 0 1px var(--gold); }
+  #topList .no { min-width:22px; font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; }
+  #topList img { width:42px; height:42px; flex:none; }
+  #topList span { flex:1; min-width:0; }
+  #topList b, #topList small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #topList small { font-size:14px; color:var(--soft); white-space:normal; }
+  #topList .pts { flex:none; font-weight:700; font-variant-numeric:tabular-nums; }
+  #tiers { display:grid; grid-template-columns:repeat(5, 1fr); gap:12px 6px; margin-top:12px; text-align:center; }
+  #tiers img { width:64px; height:64px; }
+  #tiers b, #tiers small { display:block; font-size:14px; line-height:1.3; text-wrap:balance; }
+  #tiers small { color:var(--soft); }
+  #profForm p { margin:8px 0 0; font-size:15px; line-height:1.5; color:var(--soft); }
+  #profForm .field { margin-top:14px; }
+
+  @media (max-width: 1099px) {
+    .boardwrap { width:max(300px, min(640px, calc(100vw - 402px), calc((100vh - 105px) / 1.1))); }
+    .game { grid-template-columns:auto 350px; grid-template-rows:auto 1fr auto auto; grid-template-areas:"board top" "board info" "board bottom" "caught caught"; }
+    .caught { flex-direction:row; flex-wrap:wrap; justify-content:flex-start; align-self:auto; gap:4px 12px; min-height:56px; padding:8px 14px; }
+    .caught h2 { font-size:16px; }
+    .caught img { width:42px; height:42px; }
+    .caught .n { font-size:17px; }
+  }
+  @media (max-width: 860px) {
+    .home { grid-template-columns:minmax(0, 1fr); gap:14px; }
+    .hero { min-height:230px; }
+    .room a { flex-basis:100%; }
+    .ava .medal { width:28px; height:28px; }
+    #tiers { grid-template-columns:1fr 1fr; }
+    .hero p { font-size:19px; padding:16px 18px; }
+    .create, .recent { padding-left:16px; padding-right:16px; }
+    .game { margin-top:8px; gap:10px; grid-template-columns:minmax(0, 640px); grid-template-rows:none; grid-template-areas:"top" "board" "bottom" "caught" "info"; }
+    .boardwrap { justify-self:center; width:max(300px, min(100%, calc((100vh - 230px) / 1.1))); }
+    .pl { padding:4px 10px 4px 4px; }
+    .who .ava > img:first-child { width:50px; height:50px; }
+    .pl .name { font-size:18px; }
+    .clock { font-size:25px; min-width:100px; padding:4px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><a href="./">Cờ Tướng Online</a></h1>
+  <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button>
+  <a id="lobbyBtn" class="btn ghost hidden" href="./">Ra sảnh</a>
+</header>
+<p id="offBar" class="hidden" role="status">Máy chủ game đang tắt hoặc mất mạng. Cứ để trang này mở, khi máy chủ bật lại trang sẽ tự kết nối.</p>
+
+<!-- Trang chủ: tạo phòng -->
+<section id="home" class="home hidden">
+  <div class="hero panel">
+    <img src="assets/hero.webp?v=2" alt="Bàn cờ tướng gỗ đang giữa ván">
+    <p>Tìm đối thủ ngay, hoặc tạo phòng riêng rồi mời bạn bè.</p>
+  </div>
+  <div class="create panel">
+    <button type="button" class="mebar" id="meBar"><img id="meAva" src="assets/rk.webp?v=2" alt=""><span><b id="meName">Bạn chưa có hồ sơ</b><small id="meSub">Bấm để đăng nhập hoặc tạo hồ sơ, lưu thành tích</small></span></button>
+    <div class="tabs">
+      <button type="button" id="tabMatch" aria-pressed="true">Tìm trận</button>
+      <button type="button" id="tabCreate" aria-pressed="false">Tạo phòng</button>
+      <button type="button" id="tabEnter" aria-pressed="false">Vào phòng</button>
+    </div>
+    <form id="matchForm">
+      <div id="matchPick">
+        <fieldset>
+          <legend>Loại ván (xếp hạng cần có hồ sơ)</legend>
+          <div class="opts" style="grid-template-columns:1fr 1fr">
+            <label><input type="radio" name="kind" value="ranked" checked><span>Xếp hạng</span></label>
+            <label><input type="radio" name="kind" value="casual"><span>Chơi thường</span></label>
+          </div>
+        </fieldset>
+        <p>Game ghép bạn với người đang tìm trận, ưu tiên người gần hạng nhất. Mỗi bên 10 phút, cộng 5 giây sau mỗi nước.</p>
+        <button class="btn" type="submit">Tìm trận</button>
+      </div>
+      <div id="matchWait" class="hidden" role="status">
+        <b id="matchTime"></b>
+        <p id="matchHint"></p>
+        <button class="btn ghost" id="matchStop" type="button">Hủy tìm</button>
+      </div>
+    </form>
+    <form id="enterForm" class="hidden">
+      <p id="enterHint">Nhập tên phòng và mật khẩu mà bạn của bạn đã đặt.</p>
+      <label class="field">Tên phòng
+        <input type="text" name="name" maxlength="30" required autocomplete="off" placeholder="Tên người mời đã đặt">
+      </label>
+      <label class="field">Mật khẩu
+        <input type="text" name="password" minlength="4" maxlength="50" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Từ 4 ký tự">
+      </label>
+      <button class="btn" type="submit">Vào phòng</button>
+    </form>
+  <form id="createForm" class="hidden">
+    <div class="two">
+      <label class="field">Tên phòng
+        <input type="text" name="name" maxlength="30" required autocomplete="off" placeholder="Ví dụ: Phòng của Nam">
+      </label>
+      <label class="field">Mật khẩu
+        <input type="text" name="password" minlength="4" maxlength="50" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Từ 4 ký tự">
+      </label>
+    </div>
+    <fieldset>
+      <legend>Thời gian mỗi bên (phút)</legend>
+      <div class="opts" style="grid-template-columns:repeat(7,1fr);gap:6px">
+          <label><input type="radio" name="min" value="1"><span>1</span></label>
+          <label><input type="radio" name="min" value="3"><span>3</span></label>
+          <label><input type="radio" name="min" value="5"><span>5</span></label>
+          <label><input type="radio" name="min" value="10" checked><span>10</span></label>
+          <label><input type="radio" name="min" value="15"><span>15</span></label>
+          <label><input type="radio" name="min" value="30"><span>30</span></label>
+          <label><input type="radio" name="min" value="60"><span>60</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Cộng thêm sau mỗi nước đi</legend>
+      <div class="opts" style="grid-template-columns:1.5fr repeat(4,1fr);gap:6px">
+          <label><input type="radio" name="inc" value="0" checked><span>Không</span></label>
+          <label><input type="radio" name="inc" value="3"><span>+3s</span></label>
+          <label><input type="radio" name="inc" value="5"><span>+5s</span></label>
+          <label><input type="radio" name="inc" value="10"><span>+10s</span></label>
+          <label><input type="radio" name="inc" value="30"><span>+30s</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Bạn cầm quân</legend>
+      <div class="opts three">
+          <label><input type="radio" name="col" value="red"><span><i class="duo"><img src="assets/rk.webp?v=2" alt=""></i>Đỏ, đi trước</span></label>
+          <label><input type="radio" name="col" value="random" checked><span><i class="duo"><img src="assets/rk.webp?v=2" alt=""><img src="assets/bk.webp?v=2" alt=""></i>Ngẫu nhiên</span></label>
+          <label><input type="radio" name="col" value="black"><span><i class="duo"><img src="assets/bk.webp?v=2" alt=""></i>Đen, đi sau</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Loại ván (xếp hạng cần cả hai có hồ sơ)</legend>
+      <div class="opts" style="grid-template-columns:1fr 1fr">
+          <label><input type="radio" name="kind" value="ranked" checked><span>Xếp hạng</span></label>
+          <label><input type="radio" name="kind" value="casual"><span>Chơi thường</span></label>
+      </div>
+    </fieldset>
+    <button class="btn" type="submit">Tạo phòng</button>
+  </form>
+  </div>
+  <div class="recent panel" id="recentBox">
+    <h2>Phòng của bạn</h2>
+    <p>Phòng đã chơi xong sẽ tự xóa khi cả hai rời đi. Muốn giữ phòng nào thì bấm Lưu phòng.</p>
+    <div id="recentList">Chưa có phòng nào.</div>
+  </div>
+</section>
+
+<!-- Màn hình ván cờ -->
+<section id="game" class="game hidden">
+  <div class="boardwrap" id="boardwrap">
+    <div id="board">
+      <div id="pieces"></div>
+    </div>
+    <div id="flash" class="flash hidden" role="status">Chiếu tướng!</div>
+    <div id="askBox" class="onboard panel hidden" role="alertdialog" aria-label="Yêu cầu đi lại">
+      <p>Đối thủ xin đi lại nước vừa rồi của họ. Nước bạn đã đi vẫn giữ nguyên.</p>
+      <div class="row">
+        <button class="btn" id="undoYes" type="button">Đồng ý</button>
+        <button class="btn ghost" id="undoNo" type="button">Từ chối</button>
+      </div>
+    </div>
+    <div id="endBox" class="onboard panel hidden" role="alertdialog" aria-label="Kết quả ván cờ">
+      <p class="big" id="endTitle"></p>
+      <p id="endReason"></p>
+      <p id="taunt" class="hidden">“Còn non lắm bạn ơi”</p>
+      <div id="meme" class="hidden"><img id="memePic" alt="Người thắng làm bố, trêu người thua"><span id="memeSay"></span></div>
+      <div id="endRank" class="rank hidden"></div>
+      <p id="againNote"></p>
+      <div class="row">
+        <button class="btn" id="againBtn" type="button">Ván mới</button>
+        <button class="btn ghost" id="saveBtn" type="button">Lưu phòng</button>
+        <button class="btn ghost" id="endClose" type="button">Xem bàn cờ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="caught panel" id="caught"></div>
+
+  <div class="side">
+    <div class="pl panel" id="plTop">
+      <button type="button" class="who" id="whoTop" title="Xem hồ sơ"><span class="ava"><img id="avaTop" src="assets/bk.webp?v=2" alt=""><img id="medalTop" class="medal hidden" alt=""></span><span><span class="name" id="nameTop">Đỏ</span><span class="tag" id="tagTop"></span></span></button>
+      <div class="clock" id="clockTop">--:--</div>
+    </div>
+    <div class="pl panel" id="plBottom">
+      <button type="button" class="who" id="whoBottom" title="Xem hồ sơ"><span class="ava"><img id="avaBottom" src="assets/rk.webp?v=2" alt=""><img id="medalBottom" class="medal hidden" alt=""></span><span><span class="name" id="nameBottom">Đen</span><span class="tag" id="tagBottom"></span></span></button>
+      <div class="clock" id="clockBottom">--:--</div>
+    </div>
+
+    <div class="info panel">
+      <h2 id="roomName"></h2>
+      <div class="status" id="status">Đang tải…</div>
+      <div class="over-banner hidden" id="overBanner"></div>
+      <div id="stake" class="hidden"></div>
+      <div class="row">
+        <button class="btn ghost" id="shareBtn" type="button">Sao chép link mời</button>
+        <button class="btn ghost hidden" id="undoBtn" type="button">Xin đi lại</button>
+        <button class="btn hidden" id="againBtn2" type="button">Ván mới</button>
+        <button class="btn ghost hidden" id="saveBtn2" type="button">Lưu phòng</button>
+        <button class="btn danger hidden" id="resignBtn" type="button">Đầu hàng</button>
+      </div>
+      <div class="prefs">
+        <div id="boards" role="group" aria-label="Kiểu bàn cờ"></div>
+      </div>
+      <div class="prefs">
+        <label for="vol">Âm lượng</label>
+        <input id="vol" type="range" min="0" max="100" step="5">
+        <button class="btn ghost" id="soundBtn" type="button"></button>
+      </div>
+      <div class="foot" id="foot"></div>
+    </div>
+  </div>
+</section>
+
+<dialog id="profBox" class="panel" aria-label="Hồ sơ người chơi">
+  <div id="profCard">
+    <div class="phead"><img id="pAva" alt=""><div><h2 id="pName"></h2><p id="pGames"></p></div></div>
+    <div id="pRank" class="rank"></div>
+    <dl class="stats">
+      <div><dt>Thắng</dt><dd id="pWins"></dd></div>
+      <div><dt>Thua</dt><dd id="pLosses"></dd></div>
+      <div><dt>Tỉ lệ thắng</dt><dd id="pRate"></dd></div>
+      <div><dt>Số nước mỗi ván</dt><dd id="pAvg"></dd></div>
+      <div class="wide"><img id="pFavImg" alt=""><span><dt>Hay đi quân nào nhất</dt><dd id="pFav"></dd></span></div>
+    </dl>
+    <div class="row">
+      <button class="btn" id="profClose" type="button">Đóng</button>
+      <button class="btn ghost" id="profOut" type="button">Đăng xuất</button>
+    </div>
+  </div>
+  <form id="profForm">
+    <h2>Hồ sơ người chơi</h2>
+    <p>Hồ sơ lưu số trận thắng, thua và quân bạn hay đi. Khi link game đổi, đăng nhập lại là có đủ.</p>
+    <label class="field">Tên người chơi
+      <input type="text" name="name" maxlength="20" required autocomplete="off" placeholder="Ví dụ: Nam">
+    </label>
+    <label class="field">Mật khẩu hồ sơ
+      <input type="password" name="password" minlength="4" maxlength="50" required autocomplete="off" placeholder="Từ 4 ký tự">
+    </label>
+    <div class="row">
+      <button class="btn" type="submit" value="login">Đăng nhập</button>
+      <button class="btn ghost" type="submit" value="create">Tạo hồ sơ mới</button>
+      <button class="btn ghost" id="profCancel" type="button">Để sau</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="rankBox" class="panel" aria-label="Bảng xếp hạng">
+  <h2>Bảng xếp hạng</h2>
+  <ol id="topList"></ol>
+  <p id="topNote"></p>
+  <h3>Các hạng, từ thấp đến cao</h3>
+  <div id="tiers"></div>
+  <h3>Cách tính điểm</h3>
+  <p>Cùng hạng: thắng cộng 20, thua trừ 20. Hai người cứ lệch một hạng thì thay đổi 5 điểm: người hạng cao thắng được cộng ít hơn, thua bị trừ nhiều hơn; người hạng thấp thì ngược lại. Mỗi ván cộng hoặc trừ ít nhất 5, nhiều nhất 35.</p>
+  <p>Đủ 100 điểm thì lên hạng, điểm dư được giữ lại. Bị trừ quá 0 điểm thì rớt xuống hạng dưới. Hạng Đồng 0 điểm thì không bị trừ nữa.</p>
+  <div class="row"><button class="btn" id="rankClose" type="button">Đóng</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="rules.js"></script>
+<script>
+(function () {
+  const R = XQRules;
+  const NAME = { k:'Tướng', a:'Sĩ', b:'Tượng', n:'Mã', r:'Xe', c:'Pháo', p:'Tốt' };
+  const REASON = { checkmate:'chiếu bí', stalemate:'hết nước đi', timeout:'hết giờ', resign:'đầu hàng' };
+  const $ = s => document.getElementById(s);
+  const qs = new URLSearchParams(location.search);
+  // Mã phòng lấy từ link nên phải đúng dạng máy chủ tạo ra thì mới dùng.
+  const validId = id => typeof id === 'string' && /^[0-9a-f]{12}$/.test(id);
+  const gid = validId(qs.get('g')) ? qs.get('g') : null;
+
+  let S = null, me = null, token = null, offset = 0, selected = -1, targets = [], lastKey = '';
+  let reqSeq = 0, shownSeq = 0;
+
+  // Trang đặt trên GitHub (XQ_SITE do github.js ghi vào) phải tự tìm máy chủ, vì link của máy chủ đổi mỗi lần bật.
+  // Mở thẳng từ máy chủ thì API rỗng, gọi như bình thường.
+  const SITE = window.XQ_SITE || null;
+  let API = SITE ? null : '', finding = null, askedAt = 0;
+  async function readLink(src, headers) {
+    try {
+      const r = await fetch(src, { cache: 'no-store', headers, signal: AbortSignal.timeout(8000) });
+      return r.ok ? (await r.json()).url || null : null;
+    } catch (e) { return null; }
+  }
+  async function alive(url) {
+    try {
+      const r = await fetch(url + '/api/ping', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      return r.ok && (await r.json()).game === 'xiangqi';
+    } catch (e) { return false; }
+  }
+  function findServer() {
+    return finding || (finding = (async () => {
+      let url = await readLink('server.json?t=' + Date.now());
+      let ok = !!url && await alive(url);
+      // Trang GitHub cập nhật chậm vài phút, nên hỏi thẳng kho. Kho chỉ cho hỏi 60 lần mỗi giờ.
+      if (!ok && Date.now() - askedAt > 120000) {
+        askedAt = Date.now();
+        url = await readLink(SITE.api, { Accept: 'application/vnd.github.raw+json' });
+        ok = !!url && await alive(url);
+      }
+      const back = ok && !$('offBar').classList.contains('hidden');
+      API = ok ? url : null;
+      show('offBar', !ok);
+      setTimeout(() => { finding = null; }, ok ? 0 : 5000);
+      if (!ok) setTimeout(() => { if (API === null) findServer(); }, 15000);
+      if (back && !gid) loadMe();
+      return ok;
+    })());
+  }
+  // Mọi yêu cầu tới máy chủ đi qua đây.
+  async function call(path, opt) {
+    if (API === null && !(await findServer())) throw new Error('offline');
+    try { return await fetch(API + path, opt); }
+    catch (e) { if (SITE) API = null; throw e; }
+  }
+
+  // Bên Đen ngồi phía dưới thì lật bàn 180 độ để quân của mình luôn ở dưới.
+  const flip = () => me === 'black';
+  const map = d => (flip() ? 89 - d : d); // đổi giữa chỉ số hiển thị và chỉ số thật
+  const isRedCh = c => c !== '.' && c === c.toUpperCase();
+  // Ảnh bàn cờ quy về khung 1000 x 1100, mỗi ô 100, giao điểm đầu tiên ở (100, 100).
+  const px = x => ((x + 1) * 100 / 1000 * 100) + '%';
+  const py = y => ((y + 1) * 100 / 1100 * 100) + '%';
+
+  function fmt(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function remain(side) {
+    let t = S.clocks[side];
+    if (S.status === 'playing' && !S.paused && S.redTurn === (side === 'red')) t -= (Date.now() + offset - S.lastTick);
+    return Math.max(0, t);
+  }
+
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+    ($('profBox').open ? $('profBox') : document.body).appendChild(t); // khung hồ sơ nằm trên cùng nên phải đặt vào trong mới thấy
+    clearTimeout(toast._h); toast._h = setTimeout(() => t.style.display = 'none', 2600);
+  }
+
+  let drawnMoves = -1;
+
+  // Trượt quân vừa đi từ ô cũ sang ô mới.
+  function slide(els, from, to) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const [a, b] = [map(from), map(to)];
+    const start = { left: px(a % 9), top: py(Math.floor(a / 9)) };
+    const end = { left: px(b % 9), top: py(Math.floor(b / 9)) };
+    for (const el of els) {
+      el.style.zIndex = el.tagName === 'IMG' && el.classList.contains('piece') ? 5 : 1;
+      el.animate([start, end], { duration: 220, easing: 'ease-out' }).onfinish = () => { el.style.zIndex = ''; };
+    }
+  }
+
+  function render() {
+    const layer = $('pieces');
+    layer.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    const last = S.moves[S.moves.length - 1];
+    const checked = inCheckNow();
+    let moved = null;
+    const add = (tag, cls, x, y) => {
+      const el = document.createElement(tag);
+      el.className = cls; el.style.left = px(x); el.style.top = py(y);
+      frag.appendChild(el);
+      return el;
+    };
+    for (let d = 0; d < 90; d++) {
+      const i = map(d);
+      const x = d % 9, y = Math.floor(d / 9);
+      const c = S.board[i];
+      if (c !== '.') {
+        const red = isRedCh(c), t = c.toLowerCase(), sel = i === selected ? ' sel' : '';
+        const sh = add('img', 'shadow' + sel, x, y);
+        sh.src = 'assets/shadow.webp'; sh.alt = '';
+        const el = add('img', 'piece' + sel + (t === 'k' && checked && red === S.redTurn ? ' danger' : ''), x, y);
+        el.src = pieceSrc((red ? 'r' : 'b') + t);
+        el.alt = NAME[t] + (red ? ' đỏ' : ' đen');
+        if (last && i === last[1]) moved = [sh, el];
+      }
+      if (targets.includes(i)) {
+        add('div', 'dot' + (c !== '.' ? ' take' : ''), x, y);
+      }
+    }
+    if (last) {
+      last.forEach((i, k) => add('div', k ? 'last to' : 'last', map(i) % 9, Math.floor(map(i) / 9)));
+    }
+    layer.appendChild(frag);
+    if (moved && drawnMoves === S.moves.length - 1) slide(moved, last[0], last[1]);
+    drawnMoves = S.moves.length;
+    renderInfo();
+  }
+
+  const inCheckNow = () => (S.status === 'playing' || S.status === 'over') && R.inCheck(S.board.split(''), S.redTurn);
+  const show = (id, on) => $(id).classList.toggle('hidden', !on);
+
+  // Âm thanh. Trình duyệt chỉ cho phát sau khi người dùng đã chạm vào trang.
+  // Cảnh hài khi hết ván, tên trùng với hình meme*.webp và giọng nói say*.mp3
+  const MEMES = {
+    pat: 'Gọi bố đi con!',
+    fan: 'Quạt mạnh tay lên con!',
+    milk: 'Nín đi con, bố thương!',
+    bow: 'Lạy bố rồi về luyện thêm nha con!'
+  };
+  // Máy chủ chọn cảnh; ván cũ chưa có thì lấy theo mã phòng để hai bên vẫn giống nhau.
+  function memeId() {
+    const ids = Object.keys(MEMES), m = S.result.meme;
+    return ids.includes(m) ? m : ids[parseInt(gid.slice(-4), 16) % ids.length];
+  }
+
+  const SOUNDS = ['place', 'check', 'taunt', 'win', ...Object.keys(MEMES).map(m => 'say' + m)];
+  const Audio_ = window.AudioContext || window.webkitAudioContext;
+  let ac = null, master = null, soundOn = localStorage.getItem('xq_sound') !== 'off';
+  let volume = parseInt(localStorage.getItem('xq_vol'), 10);
+  if (!(volume > 0 && volume <= 100)) volume = 100;
+  const clips = {}, playing = new Set();
+  function wakeAudio() {
+    if (!Audio_) return;
+    if (!ac) {
+      ac = new Audio_();
+      master = ac.createGain();
+      master.connect(ac.destination);
+      drawSound();
+      for (const n of SOUNDS) {
+        fetch(`assets/${n}.mp3?v=2`).then(r => r.arrayBuffer())
+          .then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
+          .then(c => { clips[n] = c; }).catch(() => {});
+      }
+    }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+  }
+  function play(name, delay = 0) {
+    if (!soundOn || !ac || ac.state !== 'running' || !clips[name]) return;
+    const src = ac.createBufferSource();
+    src.buffer = clips[name];
+    src.connect(master);
+    src.start(ac.currentTime + delay);
+    playing.add(src);
+    src.onended = () => playing.delete(src);
+  }
+  // Sang ván mới thì ngắt nhạc và lời trêu còn dở của ván trước.
+  function hush() { for (const s of playing) s.stop(); }
+  function drawSound() {
+    $('soundBtn').textContent = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
+    $('vol').value = soundOn ? volume : 0;
+    if (master) master.gain.value = (volume / 100) ** 2; // tai nghe theo cấp số nhân
+  }
+  function setSound(on, v) {
+    soundOn = on; volume = v;
+    localStorage.setItem('xq_sound', on ? 'on' : 'off');
+    localStorage.setItem('xq_vol', v);
+    drawSound();
+  }
+  $('soundBtn').addEventListener('click', () => { setSound(!soundOn, volume); play('place'); });
+  $('vol').addEventListener('input', () => { const v = +$('vol').value; setSound(v > 0, v || volume); });
+  $('vol').addEventListener('change', () => play('place')); // thả tay thì nghe thử
+  drawSound();
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, wakeAudio);
+
+  // Kiểu bàn cờ, mỗi kiểu có bộ quân riêng: mỗi người chọn cho máy mình.
+  const BOARDS = {
+    board: { name: 'Bàn óc chó, quân hoàng dương', set: '' },
+    boardlight: { name: 'Bàn gỗ sáng, quân khảm gỗ hồng', set: 'rosewood' },
+    boardred: { name: 'Bàn gỗ đỏ, quân ngà', set: 'ivory' },
+    boardjade: { name: 'Bàn ngọc bích, quân ngọc trắng', set: 'jade' },
+    boardmarble: { name: 'Bàn cẩm thạch, quân mã não chữ vàng', set: 'onyx' }
+  };
+  let boardId = 'board';
+  const setSrc = (id, p) => `assets/${BOARDS[id].set}${p}.webp?v=3`;
+  const pieceSrc = p => setSrc(boardId, p);
+  function setBoard(id) {
+    if (!Object.hasOwn(BOARDS, id)) id = 'board';
+    localStorage.setItem('xq_board', id);
+    $('boardwrap').style.setProperty('--board', `url(assets/${id}.webp)`);
+    $('boardwrap').dataset.board = id;
+    boardId = id;
+    if (S) render();
+    for (const b of $('boards').children) b.setAttribute('aria-pressed', b.dataset.id === id);
+  }
+  for (const [id, { name }] of Object.entries(BOARDS)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.id = id; b.title = name; b.setAttribute('aria-label', name);
+    b.style.backgroundImage = `url(${setSrc(id, 'rk')}), url(assets/mini${id}.webp)`;
+    b.addEventListener('click', () => { setBoard(id); toast(name); });
+    $('boards').appendChild(b);
+  }
+  setBoard(localStorage.getItem('xq_board'));
+
+  // So với trạng thái trước để báo chiếu, kết quả ván và trả lời của đối thủ đúng một lần.
+  function announce(prev) {
+    const newRound = prev && prev.round !== S.round;
+    if (newRound) {
+      hush();
+      show('endBox', false);
+      if (me && S.status === 'playing') toast(`Ván mới bắt đầu. Lần này bạn cầm quân ${me === 'red' ? 'Đỏ, đi trước' : 'Đen, đi sau'}.`);
+    }
+    if (prev && !newRound && S.moves.length > prev.moves.length) play('place');
+    if (S.status === 'over') {
+      show('flash', false);
+      if (prev && (prev.status !== 'over' || newRound)) {
+        const w = S.result.winner, name = w === 'red' ? 'Đỏ' : 'Đen', loser = w === 'red' ? 'Đen' : 'Đỏ';
+        $('endTitle').textContent = me ? (w === me ? 'Bạn thắng!' : 'Bạn thua') : name + ' thắng!';
+        $('endTitle').classList.toggle('lost', !!me && w !== me);
+        $('endReason').textContent = ({
+          checkmate: `Chiếu bí! Bên ${name} thắng ván này.`,
+          stalemate: `Bên ${loser} hết nước đi, bên ${name} thắng ván này.`,
+          timeout: `Bên ${loser} hết giờ, bên ${name} thắng ván này.`,
+          resign: `Bên ${loser} đầu hàng, bên ${name} thắng ván này.`
+        })[S.result.reason] || '';
+        const mate = S.result.reason === 'checkmate', beaten = mate && me && w !== me;
+        show('taunt', beaten);
+        if (mate) play('check', .15);
+        const id = memeId(), t = mate ? 1.6 : .2;
+        if (beaten) play('taunt', 2);
+        // Người thắng nghe kèn trống trước rồi mới tới câu trêu.
+        if (w === me || !me) { play('win', t); play('say' + id, t + 3.3); }
+        else play('say' + id, beaten ? 3.4 : .4);
+        const gain = S.result.rank, mineSide = me || w;
+        show('endRank', !!gain);
+        if (gain) drawRank($('endRank'), gain[mineSide].to, gain[mineSide]);
+        const pic = $('memePic');
+        show('meme', false);
+        $('memeSay').textContent = MEMES[id];
+        pic.onload = () => show('meme', true);
+        pic.src = `assets/meme${w === 'red' ? 'r' : 'b'}${id}.webp`;
+        show('endBox', true);
+      } else if (prev && me && S.rematch[foeOf(me)] && !prev.rematch[foeOf(me)] && !S.rematch[me]) {
+        toast('Đối thủ muốn chơi ván mới');
+      }
+      return;
+    }
+    if (S.status !== 'playing') return;
+    if ((!prev || prev.board !== S.board) && inCheckNow()) {
+      play('check', .15);
+      const f = $('flash');
+      show('flash', false);
+      void f.offsetWidth; // chạy lại hiệu ứng nếu bị chiếu liên tiếp
+      show('flash', true);
+      clearTimeout(announce._h); announce._h = setTimeout(() => show('flash', false), 1800);
+    }
+    if (prev && !newRound && me && prev.undo && prev.undo.by === me && !S.undo) {
+      const d = S.moves.length - prev.moves.length;
+      if (d < 0) toast('Đối thủ đồng ý, bạn được đi lại');
+      else if (d === 0) toast('Đối thủ không đồng ý cho đi lại');
+    }
+  }
+
+  // Quân bên dưới đã ăn được = quân đối phương lúc đầu trừ số còn trên bàn.
+  function renderCaught(side) {
+    const foe = side === 'red' ? 'b' : 'r', box = $('caught');
+    const count = (bd, t) => bd.filter(c => c === (foe === 'r' ? t.toUpperCase() : t)).length;
+    const start = R.initialBoard(), board = S.board.split('');
+    const list = [...'rcnbap'].flatMap(t => Array(count(start, t) - count(board, t)).fill(t));
+    const kinds = [...new Set(list)];
+    const make = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
+    box.replaceChildren(make('h2', 'Đã ăn'), ...(kinds.length ? [] : [make('p', 'Chưa có quân nào')]), ...kinds.map(t => {
+      const row = make('div', ''), im = new Image(), n = list.filter(x => x === t).length;
+      im.src = pieceSrc(foe + t); im.alt = NAME[t];
+      row.append(im);
+      if (n > 1) row.append(make('span', '×' + n, 'n'));
+      return row;
+    }));
+  }
+
+  const badge = i => `assets/rank${'abcdefghij'[i]}.webp?v=1`;
+  const TOP = R.RANKS.length - 1;
+  const rankPts = p => p - R.rankOf(p) * 100;
+  const rankName = p => `Hạng ${R.RANKS[R.rankOf(p)].join(', ')}`;
+  const ptsText = p => (R.rankOf(p) === TOP ? `${rankPts(p)} điểm` : `${rankPts(p)}/100 điểm`);
+  // Vẽ huy hiệu, thanh điểm và một dòng chữ. change = { from, to } thì ghi thêm phần cộng trừ của ván vừa xong.
+  function drawRank(el, points, change) {
+    const make = (tag, text, cls) => { const x = document.createElement(tag); if (text) x.textContent = text; if (cls) x.className = cls; return x; };
+    const img = make('img'), box = make('span'), bar = make('span', '', 'bar'), fill = make('i'), i = R.rankOf(points);
+    img.src = badge(i); img.alt = '';
+    let title = rankName(points), cls = '', note = ptsText(points);
+    if (change) {
+      const d = change.to - change.from, was = R.rankOf(change.from);
+      cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
+      const sign = `${d > 0 ? '+' : '−'}${Math.abs(d)} điểm`;
+      if (i > was) title = 'Lên hạng ' + R.RANKS[i].join(', ') + '!';
+      else if (i < was) title = 'Rớt xuống hạng ' + R.RANKS[i][0];
+      else title = d ? sign + ' xếp hạng' : 'Đang 0 điểm nên không bị trừ';
+      note = i !== was ? `${sign}, hiện có ${ptsText(points)}` : `${R.RANKS[i][0]}, ${ptsText(points)}`;
+    }
+    fill.style.width = Math.min(100, rankPts(points)) + '%';
+    bar.append(fill);
+    box.append(make('b', title, cls), bar, make('small', note));
+    el.replaceChildren(img, box);
+  }
+
+  // Dòng báo ván này được cộng trừ bao nhiêu, hoặc vì sao không tính điểm.
+  function stakeText() {
+    if (!S.ranked || S.status === 'over') return '';
+    if (S.counts) {
+      const pts = { red: S.players.red.points, black: S.players.black.points };
+      if (!me) return 'Ván xếp hạng.';
+      const foe = foeOf(me);
+      return `Ván xếp hạng: thắng +${R.swing(pts[me], pts[foe])}, thua −${Math.min(pts[me], R.swing(pts[foe], pts[me]))} điểm.`;
+    }
+    if (S.status === 'waiting') return me && !S.players[me] ? 'Ván xếp hạng. Bạn chưa có hồ sơ, bấm vào ô tên của bạn để đăng nhập.' : 'Ván xếp hạng, cả hai cần có hồ sơ mới tính điểm.';
+    if (!me) return 'Ván xếp hạng, chưa tính điểm vì có người chưa có hồ sơ.';
+    if (!S.players[me]) return 'Ván này chưa tính điểm vì bạn chưa có hồ sơ. Bấm vào ô tên của bạn để đăng nhập.';
+    if (!S.players[foeOf(me)]) return 'Ván này chưa tính điểm vì đối thủ chưa có hồ sơ.';
+    return 'Ván này không tính điểm vì hai bên dùng chung một hồ sơ.';
+  }
+
+  const foeOf = side => (side === 'red' ? 'black' : 'red');
+  function againNote() {
+    if (!me) return '';
+    const foe = foeOf(me);
+    if (S.rematch[foe]) return 'Đối thủ muốn chơi ván mới, bấm Ván mới để vào ngay.';
+    if (!S.here[foe]) return 'Đối thủ đã rời phòng.';
+    return S.rematch[me] ? 'Ván mới sẽ bắt đầu khi đối thủ cũng bấm Ván mới.' : '';
+  }
+
+  function renderInfo() {
+    const topSide = flip() ? 'red' : 'black';
+    const botSide = flip() ? 'black' : 'red';
+    const names = { red: 'Đỏ', black: 'Đen' };
+    renderCaught(botSide);
+
+    const tagFor = side => {
+      const who = me === side ? 'Bạn' : me ? 'Đối thủ' : 'Người chơi';
+      if (!S.players[side]) return who;
+      const rank = R.RANKS[R.rankOf(S.players[side].points)][0];
+      return me === side ? `Bạn, hạng ${rank}` : `Hạng ${rank}`;
+    };
+    $('nameTop').textContent = S.players[topSide] ? S.players[topSide].name : names[topSide];
+    $('nameBottom').textContent = S.players[botSide] ? S.players[botSide].name : names[botSide];
+    $('avaTop').src = pieceSrc(topSide === 'red' ? 'rk' : 'bk');
+    $('avaBottom').src = pieceSrc(botSide === 'red' ? 'rk' : 'bk');
+    for (const [w, side] of [['Top', topSide], ['Bottom', botSide]]) {
+      const p = S.players[side];
+      show('medal' + w, !!p);
+      if (p) $('medal' + w).src = badge(R.rankOf(p.points));
+      $('who' + w).title = p ? `${p.name}, ${rankName(p.points)}, ${ptsText(p.points)}` : 'Xem hồ sơ';
+    }
+    $('stake').textContent = stakeText();
+    show('stake', !!stakeText());
+    $('tagTop').textContent = S.seats[topSide] ? tagFor(topSide) : 'Đang chờ người chơi';
+    $('tagBottom').textContent = S.seats[botSide] ? tagFor(botSide) : 'Đang chờ người chơi';
+
+    const turn = S.redTurn ? 'red' : 'black';
+    $('plTop').classList.toggle('active', S.status === 'playing' && turn === topSide);
+    $('plBottom').classList.toggle('active', S.status === 'playing' && turn === botSide);
+
+    let msg = '';
+    if (S.status === 'waiting') {
+      msg = 'Đang chờ người chơi thứ hai. Gửi link mời cho bạn bè, kèm tên phòng và mật khẩu.';
+    } else if (S.paused) {
+      msg = 'Ván đang tạm dừng. Đồng hồ sẽ chạy tiếp khi cả hai người chơi cùng mở ván.';
+    } else if (S.status === 'playing') {
+      const mine = me && S.redTurn === (me === 'red'), check = inCheckNow();
+      if (me && S.undo && S.undo.by === me) msg = 'Đang chờ đối thủ đồng ý cho bạn đi lại.';
+      else if (mine) msg = check ? 'Bạn đang bị chiếu! Hãy đỡ chiếu.' : 'Đến lượt bạn. Chọn quân rồi chọn ô đích.';
+      else if (me) msg = check ? 'Bạn đang chiếu tướng. Chờ đối thủ đỡ.' : 'Đang chờ đối thủ đi nước.';
+      else msg = 'Bạn đang xem ván này. Đang đến lượt ' + names[turn] + '.';
+    } else {
+      msg = 'Ván đã kết thúc. ' + againNote();
+    }
+    $('status').textContent = msg;
+
+    const over = S.status === 'over';
+    $('overBanner').classList.toggle('hidden', !over);
+    if (over) {
+      const w = S.result.winner;
+      $('overBanner').textContent = `${names[w]} thắng (${REASON[S.result.reason] || S.result.reason}).`;
+    }
+    $('resignBtn').classList.toggle('hidden', !(me && S.status === 'playing'));
+    $('shareBtn').classList.toggle('hidden', over || S.quick);
+    show('againBtn', over && me);
+    show('againBtn2', over && me);
+    show('againNote', over && againNote());
+    $('againNote').textContent = over ? againNote() : '';
+    for (const id of ['againBtn', 'againBtn2']) {
+      $(id).disabled = !!me && S.rematch[me];
+      $(id).textContent = me && S.rematch[me] ? 'Đang chờ đối thủ…' : 'Ván mới';
+    }
+    for (const id of ['saveBtn', 'saveBtn2']) {
+      show(id, over && me);
+      $(id).textContent = S.saved ? 'Bỏ lưu' : 'Lưu phòng';
+    }
+    $('foot').textContent = !over ? 'Ván đang đánh được giữ trên máy chủ, mở lại link là đánh tiếp được.'
+      : S.saved ? 'Phòng này đã lưu. Muốn xóa thì ra sảnh, tìm trong mục Phòng của bạn.'
+      : 'Phòng này chưa lưu, sẽ tự xóa khi cả hai rời đi.';
+    $('roomName').textContent = S.name || '';
+    const live = me && S.status === 'playing' && !S.paused;
+    show('undoBtn', live && S.canUndo);
+    show('askBox', live && S.undo && S.undo.by !== me);
+    updateClocks();
+  }
+
+  function updateClocks() {
+    if (!S) return;
+    const topSide = flip() ? 'red' : 'black';
+    const botSide = flip() ? 'black' : 'red';
+    for (const [id, side] of [['clockTop', topSide], ['clockBottom', botSide]]) {
+      const el = $(id);
+      const ms = remain(side);
+      el.textContent = S.seats[side] || S.status !== 'waiting' ? fmt(ms) : '--:--';
+      el.classList.toggle('low', ms > 0 && ms < 10000 && S.status === 'playing');
+    }
+    if (S.status === 'playing' && remain(S.redTurn ? 'red' : 'black') === 0) refresh();
+  }
+
+  function recentIds() {
+    try { return JSON.parse(localStorage.getItem('xq_recent') || '[]').filter(validId); }
+    catch (e) { return []; }
+  }
+  function remember(id, name) {
+    if (name) localStorage.setItem('xq_name_' + id, name.trim());
+    const list = recentIds().filter(x => x !== id);
+    list.unshift(id);
+    localStorage.setItem('xq_recent', JSON.stringify(list.slice(0, 10)));
+  }
+
+  // Phòng không còn trên máy chủ thì bỏ khỏi danh sách ván gần đây.
+  function forget(id) {
+    localStorage.setItem('xq_recent', JSON.stringify(recentIds().filter(x => x !== id)));
+    localStorage.removeItem('xq_' + id);
+    localStorage.removeItem('xq_name_' + id);
+  }
+
+  // Hồ sơ của trình duyệt này. Gửi kèm khi hỏi ván cờ để máy chủ gắn hồ sơ vào ghế.
+  const myKey = () => localStorage.getItem('xq_me');
+  const seatQuery = tk => {
+    const q = new URLSearchParams();
+    if (tk) q.set('token', tk);
+    if (tk && myKey()) q.set('p', myKey());
+    return q.size ? '?' + q : '';
+  };
+
+  let poll = 0;
+  async function refresh() {
+    if (!gid) return;
+    const seq = ++reqSeq;
+    try {
+      const r = await call(`/api/games/${gid}${seatQuery(token)}`, { cache: 'no-store' });
+      if (r.status === 404) {
+        // Ván đã xong thì vẫn cho xem lại bàn cờ dù phòng vừa bị xóa bớt.
+        $('status').textContent = 'Phòng này đã bị xóa hoặc không tồn tại.';
+        for (const id of ['againBtn', 'againBtn2', 'againNote', 'saveBtn', 'saveBtn2', 'undoBtn', 'resignBtn', 'shareBtn', 'foot']) show(id, false);
+        forget(gid); clearInterval(poll);
+        return;
+      }
+      if (r.status === 403) { localStorage.removeItem('xq_' + gid); location.reload(); return; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const s = await r.json();
+      if (seq < shownSeq) return; // phản hồi cũ đến muộn, bỏ qua để bàn cờ không bị lùi lại
+      shownSeq = seq;
+      offset = s.serverNow - Date.now();
+
+      const key = [s.version, s.status, s.you, s.seats.red, s.seats.black, s.redTurn, s.paused, s.board, s.undo && s.undo.by, s.canUndo, s.round, s.saved, JSON.stringify([s.players, s.rematch, s.status === 'over' && s.here])].join('|');
+      const prev = S;
+      S = s; me = s.you;
+      if (prev && prev.board !== s.board) { selected = -1; targets = []; }
+      if (s.status !== 'playing') { selected = -1; targets = []; }
+      if (key !== lastKey) { lastKey = key; render(); announce(prev); }
+      else updateClocks();
+    } catch (e) {
+      if (seq < shownSeq) return;
+      $('status').textContent = 'Mất kết nối, đang thử lại…';
+      lastKey = ''; // có mạng lại thì vẽ lại để xóa dòng báo này
+    }
+  }
+
+  // Gửi yêu cầu POST. Báo lỗi bằng toast và trả về null nếu không thành công.
+  async function post(url, body, failMsg) {
+    try {
+      const r = await call(url, { method: 'POST', body: JSON.stringify(body) });
+      const d = await r.json();
+      if (r.ok) return d;
+      toast(d.error || failMsg);
+    } catch (e) {
+      toast(failMsg + '. Hãy kiểm tra mạng và thử lại.');
+    }
+    return null;
+  }
+
+  async function sendMove(from, to) {
+    await post(`/api/games/${gid}/move`, { token, from, to }, 'Chưa gửi được nước đi');
+    refresh();
+  }
+
+  function cellFromEvent(e) {
+    const r = $('boardwrap').getBoundingClientRect();
+    const fx = (e.clientX - r.left) / r.width * 1000;
+    const fy = (e.clientY - r.top) / r.height * 1100;
+    const x = Math.round(fx / 100) - 1, y = Math.round(fy / 100) - 1;
+    if (x < 0 || x > 8 || y < 0 || y > 9) return -1;
+    if (Math.hypot(fx - (x + 1) * 100, fy - (y + 1) * 100) > 55) return -1;
+    return y * 9 + x; // chỉ số hiển thị
+  }
+
+  $('boardwrap').addEventListener('click', e => {
+    if (!S || S.status !== 'playing' || S.paused || !me) return;
+    if (S.redTurn !== (me === 'red')) return;
+    const d = cellFromEvent(e);
+    if (d < 0) return;
+    const i = map(d);
+    const c = S.board[i];
+    if (c !== '.' && isRedCh(c) === (me === 'red')) {
+      selected = i;
+      targets = R.legalMoves(S.board.split(''), me === 'red').filter(([f]) => f === i).map(([, t]) => t);
+      render();
+      return;
+    }
+    if (selected >= 0 && targets.includes(i)) {
+      const f = selected;
+      selected = -1; targets = []; render();
+      sendMove(f, i);
+    } else if (selected >= 0) {
+      selected = -1; targets = []; render();
+    }
+  });
+
+  async function sendUndo(action) {
+    const d = await post(`/api/games/${gid}/undo`, { token, action }, 'Chưa gửi được yêu cầu đi lại');
+    if (d && action === 'ask') toast('Đã gửi yêu cầu đi lại cho đối thủ');
+    refresh();
+  }
+  $('undoBtn').addEventListener('click', () => sendUndo('ask'));
+  $('undoYes').addEventListener('click', () => sendUndo('accept'));
+  $('undoNo').addEventListener('click', () => sendUndo('refuse'));
+  $('endClose').addEventListener('click', () => show('endBox', false));
+  for (const id of ['askBox', 'endBox']) $(id).addEventListener('click', e => e.stopPropagation());
+
+  $('shareBtn').addEventListener('click', async () => {
+    // Link localhost chỉ mở được trên máy này, nên lấy link công khai để gửi đi.
+    let link = location.origin + location.pathname + '?g=' + gid;
+    if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+      try {
+        const { url } = await (await call('/api/share', { cache: 'no-store' })).json();
+        if (!url) return toast('Chưa có link cho bạn bè. Hãy mở game bằng file "Chơi cờ tướng.bat", chờ vài giây rồi bấm lại.');
+        link = url + '/?g=' + gid;
+      } catch (e) { return toast('Chưa lấy được link mời. Hãy thử lại.'); }
+    }
+    try { await navigator.clipboard.writeText(link); toast('Đã sao chép link. Nhớ gửi kèm tên phòng và mật khẩu'); }
+    catch (e) { toast(link); }
+  });
+
+  $('resignBtn').addEventListener('click', async () => {
+    if (!confirm('Bạn chắc chắn muốn đầu hàng?')) return;
+    await post(`/api/games/${gid}/resign`, { token }, 'Chưa gửi được yêu cầu đầu hàng');
+    refresh();
+  });
+
+  async function again() {
+    await post(`/api/games/${gid}/rematch`, { token }, 'Chưa gửi được yêu cầu chơi ván mới');
+    refresh();
+  }
+  $('againBtn').addEventListener('click', again);
+  $('againBtn2').addEventListener('click', again);
+
+  async function keepRoom(id, tk, on) {
+    const d = await post(`/api/games/${id}/save`, { token: tk, on }, 'Chưa lưu được phòng');
+    if (d) toast(d.saved ? 'Đã lưu phòng' : 'Đã bỏ lưu, phòng sẽ tự xóa khi chơi xong và cả hai rời đi');
+  }
+  for (const id of ['saveBtn', 'saveBtn2']) {
+    $(id).addEventListener('click', async () => { await keepRoom(gid, token, !S.saved); refresh(); });
+  }
+
+  // Báo cho đối thủ biết mình ra sảnh. sendBeacon vẫn gửi được khi trang đang đóng.
+  for (const a of document.querySelectorAll('header a')) {
+    a.addEventListener('click', () => {
+      if (gid && token && API !== null) navigator.sendBeacon(`${API}/api/games/${gid}/leave`, JSON.stringify({ token }));
+    });
+  }
+
+  let mine = null; // hồ sơ của mình, dùng ở sảnh
+  function showProfile(p, own) {
+    show('profCard', !!p); show('profForm', !p);
+    if (p) {
+      $('pName').textContent = p.name;
+      $('pGames').textContent = p.games ? `Đã chơi ${p.games} ván` : 'Chưa chơi xong ván nào';
+      $('pWins').textContent = p.wins;
+      $('pLosses').textContent = p.losses;
+      $('pRate').textContent = p.games ? Math.round(p.wins / p.games * 100) + '%' : '–';
+      $('pAvg').textContent = p.games ? String(p.avg).replace('.', ',') : '–';
+      $('pFav').textContent = p.fav ? `${NAME[p.fav]}, ${p.favShare}% số nước` : 'Chưa có';
+      $('pAva').src = $('pFavImg').src = pieceSrc('r' + (p.fav || 'k'));
+      show('pFavImg', !!p.fav);
+      show('profOut', own);
+      drawRank($('pRank'), p.points);
+    }
+    if (!$('profBox').open) $('profBox').showModal();
+  }
+  function drawMe() {
+    $('meName').textContent = mine ? mine.name : 'Bạn chưa có hồ sơ';
+    $('meSub').textContent = mine ? `${rankName(mine.points)}, ${ptsText(mine.points)}` : 'Bấm để đăng nhập hoặc tạo hồ sơ, tính điểm xếp hạng';
+    $('meAva').src = mine ? badge(R.rankOf(mine.points)) : pieceSrc('rk');
+  }
+  async function loadMe() {
+    if (!myKey()) return;
+    const r = await call('/api/profile?token=' + encodeURIComponent(myKey()), { cache: 'no-store' }).catch(() => null);
+    if (r && r.status === 403) localStorage.removeItem('xq_me');
+    if (r && r.ok) mine = (await r.json()).player;
+    drawMe();
+    if (!r && !mine) { $('meName').textContent = 'Chưa nối được máy chủ'; $('meSub').textContent = 'Hồ sơ của bạn vẫn còn, sẽ hiện lại khi có mạng'; }
+  }
+  $('meBar').addEventListener('click', () => showProfile(mine, true));
+  for (const [id, top] of [['whoTop', true], ['whoBottom', false]]) {
+    $(id).addEventListener('click', () => {
+      if (!S) return;
+      const side = top === flip() ? 'red' : 'black', p = S.players[side];
+      if (p) showProfile(p, false);
+      else if (side === me && !myKey()) showProfile(null);
+      else toast('Người chơi này chưa có hồ sơ');
+    });
+  }
+  async function showRanks() {
+    $('tiers').replaceChildren(...R.RANKS.map(([a, b], i) => {
+      const d = document.createElement('div'), img = document.createElement('img'), x = document.createElement('b'), y = document.createElement('small');
+      img.src = badge(i); img.alt = ''; x.textContent = a; y.textContent = b;
+      d.append(img, x, y);
+      return d;
+    }));
+    $('topList').replaceChildren();
+    $('topNote').textContent = 'Đang tải…';
+    $('rankBox').showModal();
+    $('rankBox').scrollTop = 0;
+    const res = await call('/api/ranks', { cache: 'no-store' }).catch(() => null);
+    const d = res && res.ok ? await res.json().catch(() => null) : null;
+    $('topNote').textContent = !d ? 'Chưa tải được danh sách, hãy thử lại.' : d.top.length ? '' : 'Chưa có ai đánh xong ván xếp hạng nào.';
+    show('topNote', !!$('topNote').textContent);
+    if (d) $('topList').replaceChildren(...d.top.map((p, i) => {
+      const li = document.createElement('li'), no = document.createElement('i'), img = document.createElement('img');
+      const box = document.createElement('span'), b = document.createElement('b'), small = document.createElement('small'), pts = document.createElement('em');
+      if (mine && mine.name === p.name) li.className = 'mine';
+      no.className = 'no'; no.textContent = i + 1;
+      img.src = badge(R.rankOf(p.points)); img.alt = '';
+      b.textContent = p.name; small.textContent = rankName(p.points);
+      pts.className = 'pts'; pts.textContent = rankPts(p.points) + ' điểm';
+      box.append(b, small);
+      li.append(no, img, box, pts);
+      return li;
+    }));
+  }
+  $('rankBtn').addEventListener('click', showRanks);
+  $('rankClose').addEventListener('click', () => $('rankBox').close());
+  $('rankBox').addEventListener('click', e => { if (e.target === $('rankBox')) $('rankBox').close(); });
+
+  $('profClose').addEventListener('click', () => $('profBox').close());
+  $('profCancel').addEventListener('click', () => $('profBox').close());
+  $('profBox').addEventListener('click', e => { if (e.target === $('profBox')) $('profBox').close(); });
+  $('profOut').addEventListener('click', () => {
+    localStorage.removeItem('xq_me');
+    mine = null; drawMe();
+    $('profBox').close();
+  });
+  $('profForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target), create = !!e.submitter && e.submitter.value === 'create';
+    const d = await post('/api/profile', { name: f.get('name'), password: f.get('password'), create }, 'Chưa mở được hồ sơ');
+    if (!d) return;
+    localStorage.setItem('xq_me', d.token);
+    mine = d.player; drawMe();
+    e.target.reset();
+    $('profBox').close();
+    toast((create ? 'Đã tạo hồ sơ ' : 'Xin chào ') + mine.name);
+    if (S) refresh();
+  });
+
+  $('createForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const d = await post('/api/games', { name: f.get('name'), password: f.get('password'), minutes: +f.get('min'), increment: +f.get('inc'), color: f.get('col'), ranked: f.get('kind') === 'ranked', profile: myKey() }, 'Chưa tạo được phòng');
+    if (!d) return;
+    localStorage.setItem('xq_' + d.id, d.token);
+    remember(d.id, f.get('name'));
+    location.href = '?g=' + d.id;
+  });
+
+  function newToken() {
+    return [...crypto.getRandomValues(new Uint8Array(16))].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  $('enterForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target), btn = e.target.querySelector('.btn');
+    // Giữ mã trước khi gửi, để mạng rớt rồi bấm lại vẫn nhận đúng ghế.
+    const mine = localStorage.getItem('xq_pending') || newToken();
+    localStorage.setItem('xq_pending', mine);
+    const tokens = recentIds().map(id => localStorage.getItem('xq_' + id)).filter(Boolean);
+    btn.disabled = true;
+    const d = await post('/api/enter', { id: gid || undefined, name: f.get('name'), password: f.get('password'), token: mine, tokens, profile: myKey() }, 'Chưa vào được phòng');
+    btn.disabled = false;
+    if (!d) return;
+    localStorage.removeItem('xq_pending');
+    localStorage.setItem('xq_' + d.id, d.token);
+    remember(d.id, f.get('name'));
+    if (d.id === gid) location.reload(); else location.href = '?g=' + d.id;
+  });
+
+  const TABS = { tabMatch: 'matchForm', tabCreate: 'createForm', tabEnter: 'enterForm' };
+  function pickTab(tab) {
+    for (const [t, form] of Object.entries(TABS)) {
+      show(form, t === tab);
+      $(t).setAttribute('aria-pressed', t === tab);
+    }
+  }
+  for (const t of Object.keys(TABS)) $(t).addEventListener('click', () => pickTab(t));
+
+  // Tìm trận: hỏi máy chủ 2 giây một lần bằng cùng một vé, ghép được thì vào thẳng phòng.
+  let hunt = null;
+  function drawHunt() {
+    show('matchPick', !hunt); show('matchWait', !!hunt);
+    if (!hunt) return;
+    const sec = Math.floor((Date.now() - hunt.since) / 1000);
+    $('matchTime').textContent = `Đang tìm đối thủ… ${fmt(sec * 1000)}`;
+    $('matchHint').textContent = sec < 30 ? 'Cứ để trang này mở, có người là vào ván ngay.'
+      : 'Chưa có ai đang tìm cùng loại ván. Bạn có thể chờ tiếp, hoặc tạo phòng rồi gửi link cho bạn bè.';
+  }
+  async function askMatch(h, cancel) {
+    let d = null, err = '';
+    try {
+      const res = await call('/api/match', {
+        method: 'POST',
+        body: JSON.stringify({ ticket: h.ticket, ranked: h.ranked, profile: myKey(), cancel })
+      });
+      d = await res.json();
+      if (!res.ok) err = d.error || 'Chưa tìm được trận';
+    } catch (e) { /* mất mạng thì lần sau hỏi lại */ }
+    if (d && d.id && !h.done) {
+      h.done = true;
+      localStorage.setItem('xq_' + d.id, d.token);
+      remember(d.id);
+      location.href = '?g=' + d.id;
+      return;
+    }
+    if (hunt !== h) return;
+    if (err) { hunt = null; drawHunt(); toast(err); return; }
+    drawHunt();
+    setTimeout(() => { if (hunt === h) askMatch(h); }, 2000);
+  }
+  $('matchForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (hunt) return;
+    const ranked = new FormData(e.target).get('kind') === 'ranked';
+    if (ranked && !myKey()) { showProfile(null); toast('Đăng nhập hoặc tạo hồ sơ để đánh xếp hạng'); return; }
+    wakeAudio();
+    hunt = { ticket: newToken(), ranked, since: Date.now() };
+    drawHunt();
+    askMatch(hunt);
+  });
+  $('matchStop').addEventListener('click', () => {
+    const h = hunt;
+    hunt = null; drawHunt();
+    if (h) askMatch(h, true);
+  });
+  setInterval(() => { if (hunt) drawHunt(); }, 1000);
+
+  const ROOM_STATE = { waiting: 'Đang chờ người chơi thứ hai', playing: 'Đang đánh dở', over: 'Đã chơi xong' };
+  function roomRow({ id, tk, r }) {
+    const row = document.createElement('div'), a = document.createElement('a');
+    const b = document.createElement('b'), small = document.createElement('small');
+    row.className = 'room';
+    a.href = '?g=' + id;
+    b.textContent = (r && r.name) || localStorage.getItem('xq_name_' + id) || 'Phòng ' + id;
+    small.textContent = !r ? 'Cần nhập lại tên phòng và mật khẩu'
+      : (r.ranked ? 'Xếp hạng. ' : '') + ROOM_STATE[r.status] + (r.saved ? ', đã lưu' : r.status === 'over' ? ', sẽ tự xóa' : '');
+    a.append(b, small);
+    row.append(a);
+    const btn = (label, cls, run) => {
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'btn ' + cls; x.textContent = label;
+      x.addEventListener('click', async () => { x.disabled = true; await run(); x.disabled = false; showRecent(); });
+      row.append(x);
+    };
+    if (r && r.you) btn(r.saved ? 'Bỏ lưu' : 'Lưu phòng', 'ghost', () => keepRoom(id, tk, !r.saved));
+    if (r) btn('Xóa', 'danger', async () => {
+      const ask = r.atStake && r.you ? `Ván xếp hạng trong phòng "${b.textContent}" đang đánh dở. Xóa phòng được tính là bạn đầu hàng và bị trừ điểm. Vẫn xóa?`
+        : `Xóa hẳn phòng "${b.textContent}"? Đối thủ cũng sẽ không mở lại được phòng này.`;
+      if (!confirm(ask)) return;
+      if (await post(`/api/games/${id}/delete`, { token: tk }, 'Chưa xóa được phòng')) { forget(id); toast('Đã xóa phòng'); loadMe(); }
+    });
+    return row;
+  }
+
+  let recentKey = '', recentSeq = 0;
+  async function showRecent() {
+    const seq = ++recentSeq;
+    const rooms = await Promise.all(recentIds().map(async id => {
+      const tk = localStorage.getItem('xq_' + id);
+      const res = await call(`/api/games/${id}?peek=1${tk ? '&token=' + encodeURIComponent(tk) : ''}`, { cache: 'no-store' }).catch(() => null);
+      if (!res) return 'offline';
+      if (res.status === 404) { forget(id); return null; }
+      return { id, tk, r: res.ok ? await res.json().catch(() => null) : null };
+    }));
+    // Mất mạng, hoặc đã có lần hỏi mới hơn, thì giữ nguyên danh sách đang hiện.
+    if (seq !== recentSeq) return;
+    if (rooms.includes('offline')) {
+      if (!recentKey) $('recentList').textContent = 'Chưa nối được máy chủ, các phòng sẽ hiện lại khi có mạng.';
+      return;
+    }
+    const alive = rooms.filter(Boolean), key = JSON.stringify(alive);
+    if (key === recentKey) return;
+    recentKey = key;
+    $('recentList').replaceChildren(...(alive.length ? alive.map(roomRow) : ['Chưa có phòng nào.']));
+  }
+
+  async function showInvite() {
+    $('home').classList.remove('hidden');
+    show('recentBox', false);
+    show('lobbyBtn', true);
+    loadMe();
+    pickTab('tabEnter');
+    $('enterHint').textContent = 'Bạn được mời vào một phòng. Nhập tên phòng và mật khẩu mà người mời đã gửi.';
+    const r = await call('/api/games/' + gid, { cache: 'no-store' }).catch(() => null);
+    if (r && r.status === 404) $('enterHint').textContent = 'Phòng này không còn nữa. Hãy xin người mời link mới.';
+  }
+
+  if (SITE) findServer();
+  if (gid) token = localStorage.getItem('xq_' + gid);
+  if (gid && token) {
+    remember(gid);
+    $('game').classList.remove('hidden');
+    show('lobbyBtn', true);
+    wakeAudio();
+    poll = setInterval(refresh, 1500);
+    refresh();
+    setInterval(updateClocks, 250);
+  } else if (gid) {
+    showInvite();
+  } else {
+    $('home').classList.remove('hidden');
+    show('rankBtn', true);
+    loadMe();
+    showRecent();
+    setInterval(showRecent, 5000);
+    if (qs.has('g')) toast('Link phòng không hợp lệ');
+  }
+})();
+</script>
+</body>
+</html>

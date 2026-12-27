@@ -1,0 +1,164 @@
+/*
+ * Luật cờ tướng dùng chung cho trình duyệt và máy chủ.
+ * Bàn cờ: mảng 90 ô, chỉ số = y*9 + x, y = 0 là hàng trên (bên Đen), y = 9 là hàng dưới (bên Đỏ).
+ * Quân Đỏ viết hoa, quân Đen viết thường: K/k tướng, A/a sĩ, B/b tượng, N/n mã, R/r xe, C/c pháo, P/p tốt.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.XQRules = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const START = [
+    'rnbakabnr',
+    '.........',
+    '.c.....c.',
+    'p.p.p.p.p',
+    '.........',
+    '.........',
+    'P.P.P.P.P',
+    '.C.....C.',
+    '.........',
+    'RNBAKABNR'
+  ];
+
+  const initialBoard = () => START.join('').split('');
+  const isRed = c => c !== '.' && c === c.toUpperCase();
+  const inBoard = (x, y) => x >= 0 && x < 9 && y >= 0 && y < 10;
+
+  // Các nước đi theo luật, chưa kiểm tra việc có để tướng bị chiếu hay không.
+  function pseudoMoves(b, from) {
+    const p = b[from];
+    if (!p || p === '.') return [];
+    const red = isRed(p);
+    const t = p.toLowerCase();
+    const x = from % 9;
+    const y = (from - x) / 9;
+    const out = [];
+
+    const push = (nx, ny) => {
+      if (!inBoard(nx, ny)) return;
+      const q = b[ny * 9 + nx];
+      if (q === '.' || isRed(q) !== red) out.push(ny * 9 + nx);
+    };
+    const inPalace = (nx, ny) => nx >= 3 && nx <= 5 && (red ? ny >= 7 : ny <= 2);
+
+    switch (t) {
+      case 'k':
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inPalace(x + dx, y + dy)) push(x + dx, y + dy);
+        break;
+      case 'a':
+        for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (inPalace(x + dx, y + dy)) push(x + dx, y + dy);
+        break;
+      case 'b':
+        for (const [dx, dy] of [[2, 2], [2, -2], [-2, 2], [-2, -2]]) {
+          const nx = x + dx, ny = y + dy;
+          const ex = x + dx / 2, ey = y + dy / 2;
+          const onOwnSide = red ? ny >= 5 : ny <= 4;
+          if (onOwnSide && inBoard(nx, ny) && b[ey * 9 + ex] === '.') push(nx, ny);
+        }
+        break;
+      case 'n':
+        for (const [dx, dy] of [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]]) {
+          const lx = x + (Math.abs(dx) === 2 ? Math.sign(dx) : 0);
+          const ly = y + (Math.abs(dy) === 2 ? Math.sign(dy) : 0);
+          if (inBoard(lx, ly) && b[ly * 9 + lx] === '.') push(x + dx, y + dy);
+        }
+        break;
+      case 'r':
+      case 'c':
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          let nx = x + dx, ny = y + dy, screen = false;
+          while (inBoard(nx, ny)) {
+            const q = b[ny * 9 + nx];
+            if (t === 'r') {
+              if (q === '.') out.push(ny * 9 + nx);
+              else { if (isRed(q) !== red) out.push(ny * 9 + nx); break; }
+            } else {
+              if (!screen) {
+                if (q === '.') out.push(ny * 9 + nx);
+                else screen = true;
+              } else if (q !== '.') {
+                if (isRed(q) !== red) out.push(ny * 9 + nx);
+                break;
+              }
+            }
+            nx += dx; ny += dy;
+          }
+        }
+        break;
+      case 'p': {
+        const forward = red ? -1 : 1;
+        push(x, y + forward);
+        const crossed = red ? y <= 4 : y >= 5;
+        if (crossed) { push(x + 1, y); push(x - 1, y); }
+        break;
+      }
+    }
+    return out;
+  }
+
+  const findKing = (b, red) => b.indexOf(red ? 'K' : 'k');
+
+  // Hai tướng nhìn thẳng nhau khi không có quân nào ở giữa.
+  function kingsFace(b) {
+    const r = findKing(b, true), k = findKing(b, false);
+    if (r < 0 || k < 0 || r % 9 !== k % 9) return false;
+    const lo = Math.min(r, k), hi = Math.max(r, k);
+    for (let i = lo + 9; i < hi; i += 9) if (b[i] !== '.') return false;
+    return true;
+  }
+
+  function isAttacked(b, sq, byRed) {
+    for (let i = 0; i < 90; i++) {
+      const q = b[i];
+      if (q === '.' || isRed(q) !== byRed) continue;
+      if (pseudoMoves(b, i).includes(sq)) return true;
+    }
+    return false;
+  }
+
+  function inCheck(b, red) {
+    const k = findKing(b, red);
+    return k < 0 || isAttacked(b, k, !red);
+  }
+
+  function makeMove(b, from, to) {
+    const nb = b.slice();
+    nb[to] = nb[from];
+    nb[from] = '.';
+    return nb;
+  }
+
+  // Danh sách nước đi hợp lệ của bên red, dạng [từ, đến].
+  function legalMoves(b, red) {
+    const res = [];
+    for (let i = 0; i < 90; i++) {
+      const q = b[i];
+      if (q === '.' || isRed(q) !== red) continue;
+      for (const t of pseudoMoves(b, i)) {
+        const nb = makeMove(b, i, t);
+        if (!kingsFace(nb) && !inCheck(nb, red)) res.push([i, t]);
+      }
+    }
+    return res;
+  }
+
+  // Trả về kết quả nếu bên đang đi không còn nước hợp lệ.
+  function status(b, red) {
+    if (legalMoves(b, red).length > 0) return { over: false };
+    const checked = inCheck(b, red);
+    return { over: true, winner: red ? 'black' : 'red', reason: checked ? 'checkmate' : 'stalemate' };
+  }
+
+  // Xếp hạng. Điểm lưu là tổng cộng dồn: cứ 100 điểm là một hạng, nên cộng quá 100 thì lên hạng, trừ quá 0 thì rớt hạng.
+  const RANKS = [
+    ['Đồng', 'Quân Tốt'], ['Bạc', 'Chiến Binh'], ['Vàng', 'Kỳ Sĩ'], ['Bạch Kim', 'Kỳ Sư'], ['Ngọc Lục Bảo', 'Kỳ Tướng'],
+    ['Kim Cương', 'Kỳ Vương'], ['Cao Thủ', 'Tông Sư'], ['Đại Cao Thủ', 'Đại Tông Sư'], ['Huyền Thoại', 'Kỳ Thánh'], ['Vô Song', 'Thiên Hạ Đệ Nhất']
+  ];
+  const rankOf = points => Math.min(RANKS.length - 1, Math.floor(points / 100));
+
+  // Số điểm người thắng được cộng, cũng là số điểm người thua bị trừ. Cùng hạng là 20, mỗi hạng chênh lệch là 5 điểm:
+  // hạng cao thắng thì được ít hơn (ít nhất 5), hạng thấp thắng thì được nhiều hơn (nhiều nhất 35).
+  const swing = (winnerPoints, loserPoints) => Math.max(5, Math.min(35, 20 - 5 * (rankOf(winnerPoints) - rankOf(loserPoints))));
+
+  return { START, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing };
+});
