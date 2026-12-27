@@ -163,8 +163,9 @@
   // Thời gian của trận ghép nhanh: số phút mỗi bên, số giây cộng sau mỗi nước.
   const QUICK = { ranked: [20, 10], casual: [10, 5] };
 
-  // Đánh với máy: thắng máy khó được cộng prize điểm, mỗi hồ sơ mỗi ngày tối đa daily ván. Thua không bị trừ.
-  const BOT = { names: { easy: 'dễ', medium: 'trung bình', hard: 'khó' }, prize: 10, daily: 5 };
+  // Đánh với máy: thắng máy khó mà không đi lại lần nào thì được cộng prize điểm, mỗi hồ sơ mỗi ngày tối đa daily ván. Thua không bị trừ.
+  // undos là số lần được đi lại trong mỗi ván với máy khó; máy dễ và trung bình thì không giới hạn.
+  const BOT = { names: { easy: 'dễ', medium: 'trung bình', hard: 'khó' }, prize: 25, daily: 5, undos: 3 };
 
   const NAMES = { k: 'Tướng', a: 'Sĩ', b: 'Tượng', n: 'Mã', r: 'Xe', c: 'Pháo', p: 'Tốt' };
 

@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"};</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "d89442cb2a6f";</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
     --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Noto Serif",serif; }
@@ -245,6 +245,7 @@
   .phead { display:flex; align-items:center; gap:14px; }
   .phead img { width:84px; height:84px; flex:none; margin:-6px; }
   .phead img.photo { margin:0; }
+  .phead img.pick { cursor:pointer; }
   .phead h2 { overflow-wrap:anywhere; }
   #avaEdit { margin-top:16px; }
   #avaBox { margin-top:12px; padding:12px; border-radius:8px; background:rgba(16,6,2,.5); }
@@ -350,7 +351,7 @@
     <p>Tìm đối thủ ngay, luyện với máy, hoặc tạo phòng riêng rồi mời bạn bè.</p>
   </div>
   <div class="create panel">
-    <button type="button" class="mebar" id="meBar"><img id="meAva" src="assets/rk.webp?v=2" alt=""><span><b id="meName">Bạn chưa có hồ sơ</b><small id="meSub">Bấm để đăng nhập hoặc tạo hồ sơ, lưu thành tích</small></span></button>
+    <button type="button" class="mebar" id="meBar"><img id="meAva" src="assets/rk.webp?v=2" alt=""><span><b id="meName">Bạn chưa có hồ sơ</b><small id="meSub">Bấm để đăng nhập, chọn ảnh đại diện, đánh xếp hạng</small></span></button>
     <div class="tabs">
       <button type="button" id="tabMatch" aria-pressed="true">Tìm trận</button>
       <button type="button" id="tabBot" aria-pressed="false">Đánh máy</button>
@@ -603,7 +604,8 @@
   </div>
   <form id="profForm">
     <h2>Hồ sơ người chơi</h2>
-    <p>Hồ sơ lưu số trận thắng, thua và quân bạn hay đi. Khi link game đổi, đăng nhập lại là có đủ.</p>
+    <p>Có hồ sơ thì chọn được ảnh đại diện, lưu thành tích và đánh xếp hạng.</p>
+    <p id="otherSite" class="hidden"></p>
     <label class="field">Tên người chơi
       <input type="text" name="name" maxlength="20" required autocomplete="off" placeholder="Ví dụ: Nam">
     </label>
@@ -633,7 +635,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="rules.js?v=6"></script>
+<script src="rules.js?v=8"></script>
 <script>
 (function () {
   const R = XQRules;
@@ -1135,10 +1137,11 @@
   function stakeText() {
     if (S.bot && S.status !== 'over') {
       if (S.bot.level !== 'hard') return 'Đánh với máy, không tính điểm xếp hạng.';
-      if (S.bot.prize) return `Thắng máy khó được +${S.bot.prize} điểm xếp hạng, thua không bị trừ.`;
+      if (S.bot.prize) return `Thắng máy khó mà không đi lại lần nào thì được +${S.bot.prize} điểm xếp hạng, thua không bị trừ.`;
+      if (S.bot.undos < R.BOT.undos) return 'Ván này đã đi lại nên thắng không được cộng điểm. Bấm Ván mới để tính điểm lại từ đầu.';
       if (!me) return '';
       return S.players[me] ? `Hôm nay bạn đã được cộng điểm đủ ${R.BOT.daily} ván thắng máy khó, ván này không cộng thêm.`
-        : `Thắng máy khó được +${R.BOT.prize} điểm, nhưng cần có hồ sơ. Bấm vào ô tên của bạn để đăng nhập.`;
+        : `Thắng máy khó mà không đi lại thì được +${R.BOT.prize} điểm, nhưng cần có hồ sơ. Bấm vào ô tên của bạn để đăng nhập.`;
     }
     if (!S.ranked || S.status === 'over') return '';
     if (S.counts) {
@@ -1245,7 +1248,8 @@
     $('roomName').textContent = S.name || `${nameOf('red', 'Khách')} gặp ${nameOf('black', 'Khách')}`;
     const live = me && S.status === 'playing' && !S.paused;
     show('undoBtn', live && S.canUndo);
-    $('undoBtn').textContent = S.bot ? 'Đi lại' : 'Xin đi lại';
+    const left = S.bot && S.bot.undos;
+    $('undoBtn').textContent = !S.bot ? 'Xin đi lại' : left ? `Đi lại (còn ${left})` : 'Đi lại';
     show('askBox', live && S.undo && S.undo.by !== me);
     const chatOk = Array.isArray(S.chat); // máy chủ còn chạy bản cũ thì chưa có chat
     show('gtChat', chatOk); show('emoBtn', chatOk);
@@ -1397,9 +1401,14 @@
   async function sendUndo(action) {
     const d = await post(`/api/games/${gid}/undo`, { token, action }, 'Chưa gửi được yêu cầu đi lại');
     if (d && action === 'ask' && !d.bot) toast('Đã gửi yêu cầu đi lại cho đối thủ');
+    if (d && d.bot && typeof d.bot.undos === 'number') toast(d.bot.undos ? `Đã đi lại, ván này còn ${d.bot.undos} lần` : 'Đã đi lại, ván này hết lượt đi lại rồi');
     refresh();
   }
-  $('undoBtn').addEventListener('click', () => sendUndo('ask'));
+  $('undoBtn').addEventListener('click', () => {
+    // Lần đi lại đầu tiên làm mất điểm thưởng nên hỏi trước.
+    if (S.bot && S.bot.prize && !confirm(`Đi lại thì thắng ván này sẽ không được cộng ${S.bot.prize} điểm nữa. Vẫn đi lại?`)) return;
+    sendUndo('ask');
+  });
   $('undoYes').addEventListener('click', () => sendUndo('accept'));
   $('undoNo').addEventListener('click', () => sendUndo('refuse'));
   $('endClose').addEventListener('click', () => { show('endBox', false); pickPane('gtMoves'); });
@@ -1514,6 +1523,7 @@
       $('pFavImg').src = pieceSrc('r' + (p.fav || 'k'));
       face($('pAva'), p, pieceSrc('r' + (p.fav || 'k')));
       show('avaEdit', !!mine && mine.name === p.name);
+      $('pAva').classList.toggle('pick', !!mine && mine.name === p.name);
       show('avaDrop', !!p.avatar);
       $('avaOpen').textContent = p.avatar ? 'Đổi ảnh đại diện' : 'Chọn ảnh đại diện';
       for (const b of $('avaGrid').children) b.setAttribute('aria-pressed', b.dataset.id === p.avatar);
@@ -1525,7 +1535,7 @@
   }
   function drawMe() {
     $('meName').textContent = mine ? mine.name : 'Bạn chưa có hồ sơ';
-    $('meSub').textContent = mine ? `${rankName(mine.points)}, ${ptsText(mine.points)}` : 'Bấm để đăng nhập hoặc tạo hồ sơ, tính điểm xếp hạng';
+    $('meSub').textContent = mine ? `${rankName(mine.points)}, ${ptsText(mine.points)}${mine.avatar ? '' : '. Bấm để chọn ảnh đại diện'}` : 'Bấm để đăng nhập, chọn ảnh đại diện, đánh xếp hạng';
     face($('meAva'), mine, mine ? badge(R.rankOf(mine.points)) : pieceSrc('rk'));
   }
   async function loadMe() {
@@ -1566,6 +1576,7 @@
     if (S) refresh();
   }
   function openAva(on) { show('avaBox', on); $('avaOpen').setAttribute('aria-expanded', on); }
+  $('pAva').addEventListener('click', () => { if ($('pAva').classList.contains('pick')) $('avaOpen').click(); });
   $('avaOpen').addEventListener('click', () => {
     if (!$('avaGrid').children.length) { // chỉ tải hình khi có người mở ra xem
       $('avaGrid').append(...Object.entries(R.AVATARS).map(([id, name]) => {
@@ -1651,6 +1662,7 @@
     mine = d.player; drawMe();
     e.target.reset();
     $('profBox').close();
+    if (create && !S) { showProfile(mine, true); $('avaOpen').click(); } // hồ sơ mới thì mời chọn ảnh luôn
     toast((create ? 'Đã tạo hồ sơ ' : 'Xin chào ') + mine.name);
     if (S) refresh();
   });
@@ -1699,13 +1711,13 @@
     const [min, inc] = R.QUICK.ranked, about = {
       easy: 'Máy hay sơ hở, hợp với người mới chơi. Được đi lại thoải mái.',
       medium: 'Máy ít để mất quân, biết tính trước vài nước. Được đi lại thoải mái.',
-      hard: `Máy tính rất kỹ và không cho đi lại. Có hồ sơ mà thắng thì được +${R.BOT.prize} điểm xếp hạng, mỗi ngày tối đa ${R.BOT.daily} ván. Thua không bị trừ.`
+      hard: `Máy tính rất kỹ, mỗi ván được đi lại ${R.BOT.undos} lần. Có hồ sơ và thắng mà không đi lại lần nào thì được +${R.BOT.prize} điểm xếp hạng, mỗi ngày tối đa ${R.BOT.daily} ván. Thua không bị trừ.`
     };
     $('botHint').textContent = `${about[new FormData($('botForm')).get('level')]} Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
   }
   $('botForm').addEventListener('change', drawBot);
   drawBot();
-  $('botRule').textContent = `Đánh với máy: thắng máy khó được +${R.BOT.prize} điểm, mỗi ngày tối đa ${R.BOT.daily} ván được cộng, thua không bị trừ. Máy dễ và trung bình không tính điểm. Ván với máy không tính vào số trận thắng, thua trong hồ sơ.`;
+  $('botRule').textContent = `Đánh với máy: thắng máy khó mà không đi lại lần nào thì được +${R.BOT.prize} điểm, mỗi ngày tối đa ${R.BOT.daily} ván được cộng, thua không bị trừ. Máy dễ và trung bình không tính điểm. Ván với máy không tính vào số trận thắng, thua trong hồ sơ.`;
   $('botForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target), btn = e.target.querySelector('.btn');
@@ -1801,6 +1813,18 @@
   }
 
   // Số người online và các ván đang đánh mà người ngoài được xem.
+  // Trình duyệt có thể còn giữ trang cũ sau khi game có bản mới. Máy chủ báo dấu của bản mới thì tải lại,
+  // nhưng không lúc đang gõ, đang mở khung hay đang tìm trận. Trang GitHub lên chậm vài phút nên thử lại vài lần.
+  function freshen(build) {
+    if (!build || !window.XQ_BUILD || build === window.XQ_BUILD || hunt || document.querySelector('dialog[open]')) return;
+    if ([...document.querySelectorAll('#home input[type=text]')].some(x => x.value) || (document.activeElement && document.activeElement.type === 'text')) return;
+    let t = {};
+    try { t = JSON.parse(sessionStorage.getItem('xq_fresh')) || {}; } catch (e) { /* chưa có */ }
+    if (t.build !== build) t = { build, n: 0, at: 0 };
+    if (t.n >= 6 || Date.now() - t.at < 60000) return;
+    sessionStorage.setItem('xq_fresh', JSON.stringify({ build, n: t.n + 1, at: Date.now() }));
+    location.reload();
+  }
   let liveKey = '';
   function liveRow(g) {
     const row = document.createElement('div'), a = document.createElement('a'), go = document.createElement('a');
@@ -1821,6 +1845,7 @@
     const d = r && r.ok ? await r.json().catch(() => null) : null;
     $('liveNote').classList.toggle('off', !d);
     if (!d) { $('liveNote').textContent = 'Chưa nối được máy chủ.'; $('liveList').replaceChildren(); liveKey = ''; return; }
+    freshen(d.build);
     const key = JSON.stringify(d);
     if (key === liveKey) return;
     liveKey = key;
@@ -1863,6 +1888,11 @@
     if (r && r.status === 404) $('enterHint').textContent = 'Phòng này không còn nữa. Hãy xin người mời link mới.';
   }
 
+  // Mỗi địa chỉ web giữ đăng nhập riêng, nên nhắc người mở thẳng trên máy chủ.
+  if (['localhost', '127.0.0.1'].includes(location.hostname) && !SITE) {
+    $('otherSite').textContent = 'Bạn đang mở game bằng địa chỉ localhost. Đã đăng nhập ở trang trên mạng thì ở đây vẫn cần đăng nhập thêm một lần, dùng đúng tên và mật khẩu đó.';
+    show('otherSite', true);
+  }
   if (SITE) findServer();
   if (gid && (token || WATCH)) {
     if (token) remember(gid);
