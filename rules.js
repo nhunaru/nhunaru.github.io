@@ -166,5 +166,33 @@
   // Đánh với máy: thắng máy khó được cộng prize điểm, mỗi hồ sơ mỗi ngày tối đa daily ván. Thua không bị trừ.
   const BOT = { names: { easy: 'dễ', medium: 'trung bình', hard: 'khó' }, prize: 10, daily: 5 };
 
-  return { START, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing, QUICK, BOT };
+  const NAMES = { k: 'Tướng', a: 'Sĩ', b: 'Tượng', n: 'Mã', r: 'Xe', c: 'Pháo', p: 'Tốt' };
+
+  // Tên nước đi kiểu Việt Nam, ví dụ "Pháo 2 bình 5". Cột đếm từ 1 đến 9, từ tay phải của bên đi quân.
+  function moveName(b, from, to) {
+    const c = b[from], red = isRed(c), t = c.toLowerCase();
+    const x = from % 9, y = (from - x) / 9, nx = to % 9, ny = (to - nx) / 9;
+    const col = v => (red ? 9 - v : v + 1);
+    const ahead = red ? y - ny : ny - y;
+    // Hai quân giống nhau đứng cùng cột thì gọi là trước, sau. Sĩ và Tượng nhìn hướng đi là biết nên không cần.
+    const same = [];
+    if (t !== 'a' && t !== 'b') for (let r = 0; r < 10; r++) if (b[r * 9 + x] === c) same.push(r);
+    if (!red) same.reverse();
+    const at = same.indexOf(y);
+    const who = same.length < 2 ? col(x) : at === 0 ? 'trước' : at === same.length - 1 ? 'sau' : 'giữa';
+    const straight = 'krcp'.includes(t);
+    const step = !ahead ? `bình ${col(nx)}` : `${ahead > 0 ? 'tấn' : 'thoái'} ${straight ? Math.abs(ahead) : col(nx)}`;
+    return `${NAMES[t]} ${who} ${step}`;
+  }
+
+  // Biểu cảm bấm nhanh trong ván. Người xem chỉ gửi được những hình này, không gõ chữ được.
+  const EMOJI = ['👍', '👏', '😂', '😮', '😎', '🤔', '😭', '😡', '🙏', '❤️'];
+
+  // Ảnh đại diện có sẵn cho người không muốn tải ảnh lên, hình nằm ở assets/ava*.webp.
+  const AVATARS = {
+    chuot: 'Chuột', trau: 'Trâu', ho: 'Hổ', meo: 'Mèo', rong: 'Rồng', ran: 'Rắn',
+    ngua: 'Ngựa', de: 'Dê', khi: 'Khỉ', ga: 'Gà', cho: 'Chó', heo: 'Heo'
+  };
+
+  return { START, NAMES, EMOJI, AVATARS, moveName, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing, QUICK, BOT };
 });
