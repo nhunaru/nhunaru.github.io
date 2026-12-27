@@ -163,5 +163,8 @@
   // Thời gian của trận ghép nhanh: số phút mỗi bên, số giây cộng sau mỗi nước.
   const QUICK = { ranked: [20, 10], casual: [10, 5] };
 
-  return { START, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing, QUICK };
+  // Đánh với máy: thắng máy khó được cộng prize điểm, mỗi hồ sơ mỗi ngày tối đa daily ván. Thua không bị trừ.
+  const BOT = { names: { easy: 'dễ', medium: 'trung bình', hard: 'khó' }, prize: 10, daily: 5 };
+
+  return { START, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing, QUICK, BOT };
 });

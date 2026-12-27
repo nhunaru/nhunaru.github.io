@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cờ Tướng Online: tìm trận nhanh, xếp hạng, chơi miễn phí</title>
-<meta name="description" content="Chơi cờ tướng online miễn phí ngay trên trình duyệt, không cần cài đặt. Tìm trận nhanh, leo 10 bậc xếp hạng, hoặc tạo phòng riêng mời bạn bè. Chạy được trên điện thoại và máy tính.">
+<meta name="description" content="Chơi cờ tướng online miễn phí ngay trên trình duyệt, không cần cài đặt. Tìm trận nhanh, đánh với máy 3 cấp độ, leo 10 bậc xếp hạng, hoặc tạo phòng riêng mời bạn bè. Chạy được trên điện thoại và máy tính.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:title" content="Cờ Tướng Online">
@@ -72,7 +72,7 @@
   .opts input:focus-visible + span { outline:3px solid #ffd54a; outline-offset:2px; }
   .opts .duo { display:flex; height:54px; }
   .opts .duo img { width:58px; height:58px; margin:-2px -10px; }
-  .tabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .tabs { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
   .tabs button { padding:11px 8px; border:0; border-radius:8px; cursor:pointer; font:inherit; font-size:16px; color:var(--soft); background:rgba(16,6,2,.4); box-shadow:inset 0 0 0 1px rgba(233,183,92,.14); }
   .tabs button[aria-pressed=true] { color:var(--gold); font-weight:700; background:rgba(110,62,22,.55); box-shadow:inset 0 0 0 1px var(--gold); }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
@@ -81,8 +81,8 @@
   .field input::placeholder { color:#a58d70; }
   #offBar { width:100%; max-width:1080px; margin:14px 0 0; padding:12px 16px; border-radius:8px; border:1px solid var(--line); background:rgba(16,6,2,.7); font-size:15px; line-height:1.5; }
   #enterForm .field { margin-top:16px; }
-  #matchForm p { margin:16px 0 0; font-size:15px; line-height:1.5; color:var(--soft); }
-  #matchForm p b { font-weight:600; color:var(--ink); }
+  #matchForm p, #botForm p { margin:16px 0 0; font-size:15px; line-height:1.5; color:var(--soft); }
+  #matchForm p b, #botForm p b { font-weight:600; color:var(--ink); }
   #matchWait { margin-top:18px; padding:20px 16px; text-align:center; border-radius:8px; background:rgba(16,6,2,.5); }
   #matchWait b { display:block; font-size:19px; font-variant-numeric:tabular-nums; }
   #matchWait p { margin:8px 0 0; }
@@ -250,6 +250,7 @@
   @media (max-width: 860px) {
     .home { grid-template-columns:minmax(0, 1fr); gap:14px; }
     .hero { min-height:230px; }
+    .tabs { grid-template-columns:1fr 1fr; }
     .room a:not(.btn) { flex-basis:100%; }
     .ava .medal { width:28px; height:28px; }
     #tiers { grid-template-columns:1fr 1fr; }
@@ -277,12 +278,13 @@
 <section id="home" class="home hidden">
   <div class="hero panel">
     <img src="assets/hero.webp?v=2" alt="Bàn cờ tướng gỗ đang giữa ván">
-    <p>Tìm đối thủ ngay, hoặc tạo phòng riêng rồi mời bạn bè.</p>
+    <p>Tìm đối thủ ngay, luyện với máy, hoặc tạo phòng riêng rồi mời bạn bè.</p>
   </div>
   <div class="create panel">
     <button type="button" class="mebar" id="meBar"><img id="meAva" src="assets/rk.webp?v=2" alt=""><span><b id="meName">Bạn chưa có hồ sơ</b><small id="meSub">Bấm để đăng nhập hoặc tạo hồ sơ, lưu thành tích</small></span></button>
     <div class="tabs">
       <button type="button" id="tabMatch" aria-pressed="true">Tìm trận</button>
+      <button type="button" id="tabBot" aria-pressed="false">Đánh máy</button>
       <button type="button" id="tabCreate" aria-pressed="false">Tạo phòng</button>
       <button type="button" id="tabEnter" aria-pressed="false">Vào phòng</button>
     </div>
@@ -303,6 +305,26 @@
         <p id="matchHint"></p>
         <button class="btn ghost" id="matchStop" type="button">Hủy tìm</button>
       </div>
+    </form>
+    <form id="botForm" class="hidden">
+      <fieldset>
+        <legend>Cấp độ của máy</legend>
+        <div class="opts three">
+          <label><input type="radio" name="level" value="easy" checked><span>Dễ</span></label>
+          <label><input type="radio" name="level" value="medium"><span>Trung bình</span></label>
+          <label><input type="radio" name="level" value="hard"><span>Khó</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Bạn cầm quân</legend>
+        <div class="opts three">
+          <label><input type="radio" name="col" value="red" checked><span><i class="duo"><img src="assets/rk.webp?v=2" alt=""></i>Đỏ, đi trước</span></label>
+          <label><input type="radio" name="col" value="random"><span><i class="duo"><img src="assets/rk.webp?v=2" alt=""><img src="assets/bk.webp?v=2" alt=""></i>Ngẫu nhiên</span></label>
+          <label><input type="radio" name="col" value="black"><span><i class="duo"><img src="assets/bk.webp?v=2" alt=""></i>Đen, đi sau</span></label>
+        </div>
+      </fieldset>
+      <p id="botHint"></p>
+      <button class="btn" type="submit">Đánh với máy</button>
     </form>
     <form id="enterForm" class="hidden">
       <p id="enterHint">Nhập tên phòng và mật khẩu mà bạn của bạn đã đặt.</p>
@@ -492,12 +514,13 @@
   <h3>Cách tính điểm</h3>
   <p>Cùng hạng: thắng cộng 20, thua trừ 20. Hai người cứ lệch một hạng thì thay đổi 5 điểm: người hạng cao thắng được cộng ít hơn, thua bị trừ nhiều hơn; người hạng thấp thì ngược lại. Mỗi ván cộng hoặc trừ ít nhất 5, nhiều nhất 35.</p>
   <p>Đủ 100 điểm thì lên hạng, điểm dư được giữ lại. Bị trừ quá 0 điểm thì rớt xuống hạng dưới. Hạng Đồng 0 điểm thì không bị trừ nữa.</p>
+  <p id="botRule"></p>
   <div class="row"><button class="btn" id="rankClose" type="button">Đóng</button></div>
 </dialog>
 
 <div class="toast" id="toast"></div>
 
-<script src="rules.js?v=3"></script>
+<script src="rules.js?v=4"></script>
 <script>
 (function () {
   const R = XQRules;
@@ -832,6 +855,13 @@
 
   // Dòng báo ván này được cộng trừ bao nhiêu, hoặc vì sao không tính điểm.
   function stakeText() {
+    if (S.bot && S.status !== 'over') {
+      if (S.bot.level !== 'hard') return 'Đánh với máy, không tính điểm xếp hạng.';
+      if (S.bot.prize) return `Thắng máy khó được +${S.bot.prize} điểm xếp hạng, thua không bị trừ.`;
+      if (!me) return '';
+      return S.players[me] ? `Hôm nay bạn đã được cộng điểm đủ ${R.BOT.daily} ván thắng máy khó, ván này không cộng thêm.`
+        : `Thắng máy khó được +${R.BOT.prize} điểm, nhưng cần có hồ sơ. Bấm vào ô tên của bạn để đăng nhập.`;
+    }
     if (!S.ranked || S.status === 'over') return '';
     if (S.counts) {
       const pts = { red: S.players.red.points, black: S.players.black.points };
@@ -855,10 +885,14 @@
     return S.rematch[me] ? 'Ván mới sẽ bắt đầu khi đối thủ cũng bấm Ván mới.' : '';
   }
 
+  const botName = b => 'Máy ' + R.BOT.names[b.level];
+  const isBot = side => !!S.bot && S.bot.side === side;
+
   function renderInfo() {
     const topSide = flip() ? 'red' : 'black';
     const botSide = flip() ? 'black' : 'red';
     const names = { red: 'Đỏ', black: 'Đen' };
+    const nameOf = (side, none) => (S.players[side] ? S.players[side].name : isBot(side) ? botName(S.bot) : none);
     renderCaught(botSide);
 
     const tagFor = side => {
@@ -867,8 +901,8 @@
       const rank = R.RANKS[R.rankOf(S.players[side].points)][0];
       return me === side ? `Bạn, hạng ${rank}` : `Hạng ${rank}`;
     };
-    $('nameTop').textContent = S.players[topSide] ? S.players[topSide].name : names[topSide];
-    $('nameBottom').textContent = S.players[botSide] ? S.players[botSide].name : names[botSide];
+    $('nameTop').textContent = nameOf(topSide, names[topSide]);
+    $('nameBottom').textContent = nameOf(botSide, names[botSide]);
     $('avaTop').src = pieceSrc(topSide === 'red' ? 'rk' : 'bk');
     $('avaBottom').src = pieceSrc(botSide === 'red' ? 'rk' : 'bk');
     for (const [w, side] of [['Top', topSide], ['Bottom', botSide]]) {
@@ -890,11 +924,12 @@
     if (S.status === 'waiting') {
       msg = 'Đang chờ người chơi thứ hai. Gửi link mời cho bạn bè, kèm tên phòng và mật khẩu.';
     } else if (S.paused) {
-      msg = 'Ván đang tạm dừng. Đồng hồ sẽ chạy tiếp khi cả hai người chơi cùng mở ván.';
+      msg = S.bot ? 'Ván đang tạm dừng, người chơi mở lại ván thì đồng hồ chạy tiếp.' : 'Ván đang tạm dừng. Đồng hồ sẽ chạy tiếp khi cả hai người chơi cùng mở ván.';
     } else if (S.status === 'playing') {
       const mine = me && S.redTurn === (me === 'red'), check = inCheckNow();
       if (me && S.undo && S.undo.by === me) msg = 'Đang chờ đối thủ đồng ý cho bạn đi lại.';
       else if (mine) msg = check ? 'Bạn đang bị chiếu! Hãy đỡ chiếu.' : 'Đến lượt bạn. Chọn quân rồi chọn ô đích.';
+      else if (me && S.bot) msg = check ? 'Bạn đang chiếu tướng. Chờ máy đỡ.' : 'Máy đang nghĩ…';
       else if (me) msg = check ? 'Bạn đang chiếu tướng. Chờ đối thủ đỡ.' : 'Đang chờ đối thủ đi nước.';
       else msg = 'Bạn đang xem ván này. Đang đến lượt ' + names[turn] + '.';
     } else {
@@ -926,13 +961,15 @@
       $(id).textContent = S.saved ? 'Bỏ lưu' : 'Lưu phòng';
     }
     $('foot').textContent = !me ? 'Bạn chỉ xem, không đi quân được. Bấm Ra sảnh để thôi xem.'
+      : S.bot && !over ? 'Bấm Ra sảnh thì ván tạm dừng, trong một ngày mở lại vẫn đánh tiếp được.'
+      : S.bot && !S.saved ? 'Ván này chưa lưu, sẽ tự xóa khi bạn rời đi.'
       : !over ? 'Ván đang đánh được giữ trên máy chủ, mở lại link là đánh tiếp được.'
       : S.saved ? 'Phòng này đã lưu. Muốn xóa thì ra sảnh, tìm trong mục Phòng của bạn.'
       : 'Phòng này chưa lưu, sẽ tự xóa khi cả hai rời đi.';
-    const nameOf = side => (S.players[side] ? S.players[side].name : 'Khách');
-    $('roomName').textContent = S.name || `${nameOf('red')} gặp ${nameOf('black')}`;
+    $('roomName').textContent = S.name || `${nameOf('red', 'Khách')} gặp ${nameOf('black', 'Khách')}`;
     const live = me && S.status === 'playing' && !S.paused;
     show('undoBtn', live && S.canUndo);
+    $('undoBtn').textContent = S.bot ? 'Đi lại' : 'Xin đi lại';
     show('askBox', live && S.undo && S.undo.by !== me);
     updateClocks();
   }
@@ -1005,7 +1042,7 @@
       shownSeq = seq;
       offset = s.serverNow - Date.now();
 
-      const key = [s.version, s.status, s.you, s.seats.red, s.seats.black, s.redTurn, s.paused, s.board, s.undo && s.undo.by, s.canUndo, s.round, s.saved, s.watchers, JSON.stringify([s.players, s.rematch, s.status === 'over' && s.here])].join('|');
+      const key = [s.version, s.status, s.you, s.seats.red, s.seats.black, s.redTurn, s.paused, s.board, s.undo && s.undo.by, s.canUndo, s.round, s.saved, s.watchers, JSON.stringify([s.players, s.rematch, s.bot, s.status === 'over' && s.here])].join('|');
       const prev = S;
       S = s; me = s.you;
       if (prev && prev.board !== s.board) { selected = -1; targets = []; }
@@ -1071,7 +1108,7 @@
 
   async function sendUndo(action) {
     const d = await post(`/api/games/${gid}/undo`, { token, action }, 'Chưa gửi được yêu cầu đi lại');
-    if (d && action === 'ask') toast('Đã gửi yêu cầu đi lại cho đối thủ');
+    if (d && action === 'ask' && !d.bot) toast('Đã gửi yêu cầu đi lại cho đối thủ');
     refresh();
   }
   $('undoBtn').addEventListener('click', () => sendUndo('ask'));
@@ -1161,6 +1198,7 @@
       const side = top === flip() ? 'red' : 'black', p = S.players[side];
       if (p) showProfile(p, false);
       else if (side === me && !myKey()) showProfile(null);
+      else if (isBot(side)) toast('Đây là máy, không có hồ sơ');
       else toast('Người chơi này chưa có hồ sơ');
     });
   }
@@ -1248,7 +1286,7 @@
     if (d.id === gid) location.reload(); else location.href = '?g=' + d.id;
   });
 
-  const TABS = { tabMatch: 'matchForm', tabCreate: 'createForm', tabEnter: 'enterForm' };
+  const TABS = { tabMatch: 'matchForm', tabBot: 'botForm', tabCreate: 'createForm', tabEnter: 'enterForm' };
   function pickTab(tab) {
     for (const [t, form] of Object.entries(TABS)) {
       show(form, t === tab);
@@ -1256,6 +1294,29 @@
     }
   }
   for (const t of Object.keys(TABS)) $(t).addEventListener('click', () => pickTab(t));
+
+  function drawBot() {
+    const [min, inc] = R.QUICK.ranked, about = {
+      easy: 'Máy hay sơ hở, hợp với người mới chơi. Được đi lại thoải mái.',
+      medium: 'Máy ít để mất quân, biết tính trước vài nước. Được đi lại thoải mái.',
+      hard: `Máy tính rất kỹ và không cho đi lại. Có hồ sơ mà thắng thì được +${R.BOT.prize} điểm xếp hạng, mỗi ngày tối đa ${R.BOT.daily} ván. Thua không bị trừ.`
+    };
+    $('botHint').textContent = `${about[new FormData($('botForm')).get('level')]} Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
+  }
+  $('botForm').addEventListener('change', drawBot);
+  drawBot();
+  $('botRule').textContent = `Đánh với máy: thắng máy khó được +${R.BOT.prize} điểm, mỗi ngày tối đa ${R.BOT.daily} ván được cộng, thua không bị trừ. Máy dễ và trung bình không tính điểm. Ván với máy không tính vào số trận thắng, thua trong hồ sơ.`;
+  $('botForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target), btn = e.target.querySelector('.btn');
+    btn.disabled = true;
+    const d = await post('/api/bot', { level: f.get('level'), color: f.get('col'), profile: myKey() }, 'Chưa mở được ván với máy');
+    btn.disabled = false;
+    if (!d) return;
+    localStorage.setItem('xq_' + d.id, d.token);
+    remember(d.id);
+    location.href = '?g=' + d.id;
+  });
 
   // Tìm trận: hỏi máy chủ 2 giây một lần bằng cùng một vé, ghép được thì vào thẳng phòng.
   let hunt = null;
@@ -1271,7 +1332,7 @@
     const sec = Math.floor((Date.now() - hunt.since) / 1000);
     $('matchTime').textContent = `Đang tìm đối thủ… ${fmt(sec * 1000)}`;
     $('matchHint').textContent = sec < 30 ? 'Cứ để trang này mở, có người là vào ván ngay.'
-      : 'Chưa có ai đang tìm cùng loại ván. Bạn có thể chờ tiếp, hoặc tạo phòng rồi gửi link cho bạn bè.';
+      : 'Chưa có ai đang tìm cùng loại ván. Bạn có thể chờ tiếp, đánh với máy, hoặc tạo phòng rồi gửi link cho bạn bè.';
   }
   async function askMatch(h, cancel) {
     let d = null, err = '';
@@ -1345,12 +1406,12 @@
     const row = document.createElement('div'), a = document.createElement('a'), go = document.createElement('a');
     const b = document.createElement('b'), small = document.createElement('small');
     const mineToo = !!localStorage.getItem('xq_' + g.id); // ván của chính mình thì vào đánh tiếp
-    const nm = p => (p ? `${p.name} (${R.RANKS[R.rankOf(p.points)][0]})` : 'Khách');
+    const nm = (p, side) => (p ? `${p.name} (${R.RANKS[R.rankOf(p.points)][0]})` : g.bot && g.bot.side === side ? botName(g.bot) : 'Khách');
     row.className = 'room';
     a.href = go.href = '?g=' + g.id + (mineToo ? '' : '&xem=1');
     go.className = 'btn ghost'; go.textContent = mineToo ? 'Đánh tiếp' : 'Xem';
-    b.textContent = `${nm(g.red)} gặp ${nm(g.black)}`;
-    small.textContent = [g.ranked ? 'Xếp hạng' : 'Chơi thường', `${g.minutes} phút`, `đã đi ${g.moves} nước`, ...(g.watchers ? [`${g.watchers} người đang xem`] : [])].join(', ');
+    b.textContent = `${nm(g.red, 'red')} gặp ${nm(g.black, 'black')}`;
+    small.textContent = [g.bot ? 'Đánh với máy' : g.ranked ? 'Xếp hạng' : 'Chơi thường', `${g.minutes} phút`, `đã đi ${g.moves} nước`, ...(g.watchers ? [`${g.watchers} người đang xem`] : [])].join(', ');
     a.append(b, small);
     row.append(a, go);
     return row;
