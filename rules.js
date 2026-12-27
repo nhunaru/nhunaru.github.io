@@ -160,5 +160,8 @@
   // hạng cao thắng thì được ít hơn (ít nhất 5), hạng thấp thắng thì được nhiều hơn (nhiều nhất 35).
   const swing = (winnerPoints, loserPoints) => Math.max(5, Math.min(35, 20 - 5 * (rankOf(winnerPoints) - rankOf(loserPoints))));
 
-  return { START, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing };
+  // Thời gian của trận ghép nhanh: số phút mỗi bên, số giây cộng sau mỗi nước.
+  const QUICK = { ranked: [20, 10], casual: [10, 5] };
+
+  return { START, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing, QUICK };
 });
