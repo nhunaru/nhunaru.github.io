@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "d89442cb2a6f";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "092ef15c8020";</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
     --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Noto Serif",serif; }
@@ -128,6 +128,8 @@
   .onboard .big { font-family:var(--serif); font-weight:700; font-size:34px; line-height:1.2; color:var(--gold); }
   .onboard .big.lost { color:#ff9a8a; }
   .onboard .row { justify-content:center; }
+  .boardwrap.resting #pieces { visibility:hidden; } /* che quân để không ai ngồi nghĩ nước trong lúc nghỉ */
+  #restLeft { margin-top:6px; color:var(--gold); font-variant-numeric:tabular-nums; }
   #meme { position:relative; margin:10px 0; aspect-ratio:4 / 3; }
   #memePic { display:block; width:100%; height:100%; border-radius:8px; box-shadow:0 0 0 2px var(--gold), 0 6px 16px rgba(0,0,0,.5); }
   #memeSay { position:absolute; right:3%; top:4%; max-width:52%; padding:6px 12px 7px; border-radius:14px; background:#fffaf0; color:#2b1409; font-weight:700; font-size:16px; line-height:1.25; text-wrap:balance; box-shadow:0 3px 8px rgba(0,0,0,.35); }
@@ -484,10 +486,25 @@
     <button type="button" id="pastNote" class="hidden"></button>
     <div id="flash" class="flash hidden" role="status">Chiếu tướng!</div>
     <div id="askBox" class="onboard panel hidden" role="alertdialog" aria-label="Yêu cầu đi lại">
-      <p>Đối thủ xin đi lại nước vừa rồi của họ. Nước bạn đã đi vẫn giữ nguyên.</p>
+      <p id="askText"></p>
       <div class="row">
         <button class="btn" id="undoYes" type="button">Đồng ý</button>
         <button class="btn ghost" id="undoNo" type="button">Từ chối</button>
+      </div>
+    </div>
+    <div id="restAskBox" class="onboard panel hidden" role="alertdialog" aria-label="Yêu cầu tạm dừng">
+      <p id="restAskText"></p>
+      <div class="row">
+        <button class="btn" id="restYes" type="button">Đồng ý</button>
+        <button class="btn ghost" id="restNo" type="button">Từ chối</button>
+      </div>
+    </div>
+    <div id="restBox" class="onboard panel hidden" role="alertdialog" aria-label="Ván đang tạm dừng">
+      <p class="big">Tạm dừng</p>
+      <p id="restText"></p>
+      <p id="restLeft"></p>
+      <div class="row">
+        <button class="btn" id="restGo" type="button">Chơi tiếp</button>
       </div>
     </div>
     <div id="endBox" class="onboard panel hidden" role="alertdialog" aria-label="Kết quả ván cờ">
@@ -543,6 +560,7 @@
       <div class="row">
         <button class="btn ghost" id="shareBtn" type="button">Sao chép link mời</button>
         <button class="btn ghost hidden" id="undoBtn" type="button">Xin đi lại</button>
+        <button class="btn ghost hidden" id="restBtn" type="button">Xin tạm dừng</button>
         <button class="btn hidden" id="againBtn2" type="button">Ván mới</button>
         <button class="btn ghost hidden" id="saveBtn2" type="button">Lưu phòng</button>
         <button class="btn danger hidden" id="resignBtn" type="button">Đầu hàng</button>
@@ -635,7 +653,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="rules.js?v=8"></script>
+<script src="rules.js?v=9"></script>
 <script>
 (function () {
   const R = XQRules;
@@ -998,10 +1016,20 @@
       show('flash', true);
       clearTimeout(announce._h); announce._h = setTimeout(() => show('flash', false), 1800);
     }
+    if (me && S.restAsk && S.restAsk.by !== me && !(prev && prev.restAsk)) play('place');
+    if (prev && !newRound && me) {
+      if (prev.restAsk && prev.restAsk.by === me && !S.restAsk && !S.rest && !restDropped) toast('Đối thủ chưa đồng ý tạm dừng, ván vẫn tiếp tục');
+      if (prev.rest && !S.rest && !S.paused) {
+        play('place');
+        toast(`Ván chạy tiếp, ${S.redTurn === (me === 'red') ? 'đến lượt bạn' : S.bot ? 'đến lượt máy' : 'đến lượt đối thủ'}`);
+      }
+      if (prev.rest && S.rest && !S.bot && S.rest.ready[foeOf(me)] && !prev.rest.ready[foeOf(me)]) play('place');
+    }
     if (prev && !newRound && me && prev.undo && prev.undo.by === me && !S.undo) {
       const d = S.moves.length - prev.moves.length;
-      if (d < 0) toast('Đối thủ đồng ý, bạn được đi lại');
+      if (d < 0) toast(`Đối thủ đồng ý, ván lùi lại ${-d} nước. Mời bạn đi lại`);
       else if (d === 0) toast('Đối thủ không đồng ý cho đi lại');
+      else if (d === 1 && S.redTurn === (me === 'red')) toast('Đối thủ đã đi tiếp mà chưa trả lời. Vẫn muốn đi lại thì xin lần nữa, ván sẽ lùi 2 nước');
     }
   }
 
@@ -1202,6 +1230,8 @@
     let msg = '';
     if (S.status === 'waiting') {
       msg = 'Đang chờ người chơi thứ hai. Gửi link mời cho bạn bè, kèm tên phòng và mật khẩu.';
+    } else if (S.rest) {
+      msg = !me ? 'Người chơi đang xin nghỉ một lát, ván sẽ chạy tiếp sau.' : 'Ván đang tạm dừng, đồng hồ hai bên đã dừng.';
     } else if (S.paused) {
       msg = S.bot ? 'Ván đang tạm dừng, người chơi mở lại ván thì đồng hồ chạy tiếp.' : 'Ván đang tạm dừng. Đồng hồ sẽ chạy tiếp khi cả hai người chơi cùng mở ván.';
     } else if (S.status === 'playing') {
@@ -1250,7 +1280,25 @@
     show('undoBtn', live && S.canUndo);
     const left = S.bot && S.bot.undos;
     $('undoBtn').textContent = !S.bot ? 'Xin đi lại' : left ? `Đi lại (còn ${left})` : 'Đi lại';
-    show('askBox', live && S.undo && S.undo.by !== me);
+    const foeRest = live && S.restAsk && S.restAsk.by !== me, myRest = live && S.restAsk && S.restAsk.by === me;
+    show('restBtn', live && 'rest' in S && !foeRest); // máy chủ còn chạy bản cũ thì chưa có
+    $('restBtn').textContent = S.bot ? 'Tạm dừng' : myRest ? 'Thôi xin dừng' : 'Xin tạm dừng';
+    show('restAskBox', foeRest);
+    $('restAskText').textContent = `Đối thủ xin tạm dừng một lát. Đồng ý thì đồng hồ hai bên cùng dừng, tối đa ${R.REST} phút.`;
+    const resting = !!(me && S.status === 'playing' && S.rest);
+    show('restBox', resting);
+    $('boardwrap').classList.toggle('resting', resting);
+    if (resting) {
+      const ok = S.rest.ready[me], foeOk = S.rest.ready[foeOf(me)];
+      $('restText').textContent = S.bot ? 'Đồng hồ đã dừng. Khi nào quay lại thì bấm Chơi tiếp.'
+        : ok ? 'Bạn đã sẵn sàng. Đang chờ đối thủ bấm Chơi tiếp.'
+        : foeOk ? 'Đối thủ đã sẵn sàng. Bấm Chơi tiếp để đánh tiếp.'
+        : `${S.rest.by === me ? 'Bạn' : 'Đối thủ'} xin nghỉ một lát. Cả hai cùng bấm Chơi tiếp thì ván chạy tiếp.`;
+      show('restGo', !ok);
+    }
+    show('askBox', live && !foeRest && S.undo && S.undo.by !== me);
+    if (S.undo) $('askText').textContent = S.undo.back === 2 ? 'Đối thủ xin đi lại. Đồng ý thì lùi 2 nước: nước bạn vừa đi và nước trước đó của họ.'
+      : S.undo.back === 1 ? 'Đối thủ xin đi lại nước vừa đi. Đồng ý thì lùi 1 nước, bạn chưa đi nên không mất nước nào.' : 'Đối thủ xin đi lại nước vừa rồi của họ.';
     const chatOk = Array.isArray(S.chat); // máy chủ còn chạy bản cũ thì chưa có chat
     show('gtChat', chatOk); show('emoBtn', chatOk);
     show('chatForm', !!me);
@@ -1261,6 +1309,7 @@
   }
 
   function updateClocks() {
+    if (S && S.rest) $('restLeft').textContent = S.rest.until ? `Tự chạy tiếp sau ${fmt(S.rest.until - Date.now() - offset)}` : '';
     if (!S) return;
     const topSide = flip() ? 'red' : 'black';
     const botSide = flip() ? 'black' : 'red';
@@ -1313,7 +1362,7 @@
       if (r.status === 404) {
         // Ván đã xong thì vẫn cho xem lại bàn cờ dù phòng vừa bị xóa bớt.
         $('status').textContent = WATCH ? 'Ván này đã kết thúc và phòng đã đóng.' : 'Phòng này đã bị xóa hoặc không tồn tại.';
-        for (const id of ['againBtn', 'againBtn2', 'againNote', 'saveBtn', 'saveBtn2', 'undoBtn', 'resignBtn', 'shareBtn', 'foot', 'eyes', 'chatForm', 'chatNote', 'emoBtn', 'emoBox']) show(id, false);
+        for (const id of ['againBtn', 'againBtn2', 'againNote', 'saveBtn', 'saveBtn2', 'undoBtn', 'restBtn', 'restAskBox', 'restBox', 'resignBtn', 'shareBtn', 'foot', 'eyes', 'chatForm', 'chatNote', 'emoBtn', 'emoBox']) show(id, false);
         gone = true;
         forget(gid); clearInterval(poll);
         return;
@@ -1330,7 +1379,7 @@
       shownSeq = seq;
       offset = s.serverNow - Date.now();
 
-      const key = [s.version, s.status, s.you, s.seats.red, s.seats.black, s.redTurn, s.paused, s.board, s.undo && s.undo.by, s.canUndo, s.round, s.saved, s.watchers, JSON.stringify([s.players, s.rematch, s.bot, s.status === 'over' && s.here])].join('|');
+      const key = [s.version, s.status, s.you, s.seats.red, s.seats.black, s.redTurn, s.paused, s.board, s.undo && s.undo.by, s.canUndo, s.round, s.saved, s.watchers, JSON.stringify([s.players, s.rematch, s.bot, s.rest, s.restAsk, s.status === 'over' && s.here])].join('|');
       const prev = S;
       S = s; me = s.you;
       if (prev && prev.board !== s.board) { selected = -1; targets = []; }
@@ -1411,6 +1460,17 @@
   });
   $('undoYes').addEventListener('click', () => sendUndo('accept'));
   $('undoNo').addEventListener('click', () => sendUndo('refuse'));
+  let restDropped = false;
+  async function sendRest(action) {
+    restDropped = action === 'cancel';
+    const d = await post(`/api/games/${gid}/rest`, { token, action }, 'Chưa gửi được yêu cầu tạm dừng');
+    if (d && action === 'ask' && d.restAsk) toast('Đã xin tạm dừng. Đồng hồ vẫn chạy tới khi đối thủ đồng ý');
+    refresh();
+  }
+  $('restBtn').addEventListener('click', () => sendRest(S.restAsk && S.restAsk.by === me ? 'cancel' : 'ask'));
+  $('restYes').addEventListener('click', () => sendRest('accept'));
+  $('restNo').addEventListener('click', () => sendRest('refuse'));
+  $('restGo').addEventListener('click', () => sendRest('ready'));
   $('endClose').addEventListener('click', () => { show('endBox', false); pickPane('gtMoves'); });
 
   const PANES = { gtMain: 'paneMain', gtMoves: 'paneMoves', gtChat: 'paneChat' };
@@ -1464,7 +1524,7 @@
     localStorage.setItem('xq_chat', chatOff ? 'off' : 'on');
     drawChat();
   });
-  for (const id of ['askBox', 'endBox']) $(id).addEventListener('click', e => e.stopPropagation());
+  for (const id of ['askBox', 'restAskBox', 'restBox', 'endBox']) $(id).addEventListener('click', e => e.stopPropagation());
 
   $('shareBtn').addEventListener('click', async () => {
     // Link localhost chỉ mở được trên máy này, nên lấy link công khai để gửi đi.

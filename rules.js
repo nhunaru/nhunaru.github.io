@@ -163,6 +163,9 @@
   // Thời gian của trận ghép nhanh: số phút mỗi bên, số giây cộng sau mỗi nước.
   const QUICK = { ranked: [20, 10], casual: [10, 5] };
 
+  // Xin tạm dừng giữa ván (đi vệ sinh, nghe điện thoại): tối đa bấy nhiêu phút rồi ván tự chạy tiếp. Đánh với máy thì không giới hạn.
+  const REST = 10;
+
   // Đánh với máy: thắng máy khó mà không đi lại lần nào thì được cộng prize điểm, mỗi hồ sơ mỗi ngày tối đa daily ván. Thua không bị trừ.
   // undos là số lần được đi lại trong mỗi ván với máy khó; máy dễ và trung bình thì không giới hạn.
   const BOT = { names: { easy: 'dễ', medium: 'trung bình', hard: 'khó' }, prize: 25, daily: 5, undos: 3 };
@@ -195,5 +198,5 @@
     ngua: 'Ngựa', de: 'Dê', khi: 'Khỉ', ga: 'Gà', cho: 'Chó', heo: 'Heo'
   };
 
-  return { START, NAMES, EMOJI, AVATARS, moveName, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing, QUICK, BOT };
+  return { START, NAMES, EMOJI, AVATARS, moveName, initialBoard, isRed, pseudoMoves, legalMoves, makeMove, inCheck, kingsFace, status, RANKS, rankOf, swing, REST, QUICK, BOT };
 });
