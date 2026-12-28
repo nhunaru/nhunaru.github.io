@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "9025fd6fd910";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "79325c35ea1e";</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
     --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Noto Serif",serif; }
@@ -136,9 +136,9 @@
   #memeSay { position:absolute; right:3%; top:4%; max-width:52%; padding:6px 12px 7px; border-radius:14px; background:#fffaf0; color:#2b1409; font-weight:700; font-size:16px; line-height:1.25; text-wrap:balance; box-shadow:0 3px 8px rgba(0,0,0,.35); }
   #memeSay::before { content:""; position:absolute; left:-9px; bottom:9px; border:solid transparent; border-width:6px 12px 6px 0; border-right-color:#fffaf0; }
   #taunt { margin:8px 0 4px; font-family:var(--serif); font-style:italic; font-size:24px; line-height:1.3; }
-  /* Bàn ngọc màu xanh nên dấu nước đi đổi sang màu kem cho dễ thấy */
-  :is([data-board=boardjade], [data-board=boardluc]) .dot { background:radial-gradient(circle at 35% 30%, #fff, #ffe9a8 60%, #d9a94a); box-shadow:0 1px 3px rgba(0,0,0,.7), 0 0 8px rgba(255,236,170,.7); }
-  :is([data-board=boardjade], [data-board=boardluc]) .dot.take { background:none; border-color:#fff3c4; box-shadow:0 0 8px rgba(255,243,196,.9); }
+  /* Bàn màu đậm nên dấu nước đi đổi sang màu kem cho dễ thấy */
+  :is([data-board=boardjade], [data-board=boardluc], [data-board=boardkim], [data-board=boarddai], [data-board=boardhuyen], [data-board=boardvo]) .dot { background:radial-gradient(circle at 35% 30%, #fff, #ffe9a8 60%, #d9a94a); box-shadow:0 1px 3px rgba(0,0,0,.7), 0 0 8px rgba(255,236,170,.7); }
+  :is([data-board=boardjade], [data-board=boardluc], [data-board=boardkim], [data-board=boarddai], [data-board=boardhuyen], [data-board=boardvo]) .dot.take { background:none; border-color:#fff3c4; box-shadow:0 0 8px rgba(255,243,196,.9); }
   @media (prefers-reduced-motion: reduce) { .flash { animation:none; } .fly { animation-name:none; } }
 
   /* Màn hình ván cờ: hai người chơi ngồi hai đầu bàn */
@@ -242,10 +242,10 @@
   .mebar small { display:block; font-size:14px; color:var(--soft); }
   dialog { width:min(400px, calc(100vw - 28px)); padding:22px; border:0; color:var(--ink); scrollbar-color:#9a6a35 #1c0c05; }
   #skinBox { width:min(520px, calc(100vw - 28px)); }
-  #skinView { position:relative; margin-top:12px; aspect-ratio:5 / 2.9; border-radius:8px; overflow:hidden; background:left bottom / 200% no-repeat; box-shadow:0 0 0 1px var(--line); }
-  #skinView img { position:absolute; width:24%; transform:translate(-50%,-50%); }
-  #skinView img.sh { width:32%; }
-  #skinNote { min-height:2.9em; margin:10px 0; }
+  #skinView { position:relative; width:min(100%, 300px); margin:12px auto 0; aspect-ratio:10 / 11; background:center / 100% 100% no-repeat; }
+  #skinView img { position:absolute; width:12%; transform:translate(-50%,-50%); }
+  #skinView img.sh { width:16%; }
+  #skinNote { min-height:2.9em; margin:8px 0; }
   #skinBox .tabs { grid-template-columns:1fr 1fr; }
   #skinGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:10px; margin-top:12px; }
   #skinGrid button { display:flex; flex-direction:column; gap:5px; padding:0; border:0; background:none; color:var(--soft); font:inherit; font-size:13px; line-height:1.25; text-align:center; cursor:pointer; }
@@ -985,27 +985,27 @@
     boardred: ['Gỗ đỏ', 'Ngà', 'ivory', 0],
     boardjade: ['Ngọc bích', 'Ngọc trắng', 'jade', 0],
     boardmarble: ['Cẩm thạch', 'Mã não', 'onyx', 0],
-    boardbac: ['Gỗ xám ốp bạc', 'Viền bạc', 'bac', 1],
-    boardvang: ['Gỗ mun nét vàng', 'Viền vàng', 'vang', 2],
-    boardbachkim: ['Đá xám bạch kim', 'Sứ men lam', 'bachkim', 3],
-    boardluc: ['Đá lục bảo', 'Viền lục bảo', 'luc', 4],
-    boardkim: ['Đá lam ngọc', 'Pha lê lam', 'kim', 5],
-    boardcao: ['Sơn mài đỏ', 'Sơn mài chữ vàng', 'cao', 6],
-    boarddai: ['Thạch anh tím', 'Viền thạch anh', 'dai', 7],
-    boardhuyen: ['Nham thạch', 'Lửa và băng', 'huyen', 8],
-    boardvo: ['Trời sao', 'Cánh sen vàng', 'vo', 9]
+    boardbac: ['Thủy mặc vân sơn', 'Ngọc viền mực', 'bac', 1],
+    boardvang: ['Thanh lục giang sơn', 'Ngọc viền thanh lục', 'vang', 2],
+    boardbachkim: ['Côn Lôn tuyết nguyệt', 'Sứ men lam', 'bachkim', 3],
+    boardluc: ['Trúc hải linh tuyền', 'Ngọc viền lục bảo', 'luc', 4],
+    boardkim: ['Nguyệt hạ liên trì', 'Ngọc viền lam', 'kim', 5],
+    boardcao: ['Đào hoa tiên cảnh', 'Sơn mài chữ vàng', 'cao', 6],
+    boarddai: ['Tử khí đông lai', 'Ngọc viền tử tinh', 'dai', 7],
+    boardhuyen: ['Phượng hoàng niết bàn', 'Lửa và băng', 'huyen', 8],
+    boardvo: ['Cửu thiên kim long', 'Cánh sen vàng', 'vo', 9]
   };
   // boardId là bàn đang dùng, setId là bộ quân đang dùng (gọi theo tên bàn cùng bộ). Chưa chọn riêng quân thì đi theo bàn.
   const knownSkin = id => (Object.hasOwn(SKINS, id) ? id : null);
   let boardId = knownSkin(localStorage.getItem('xq_board')) || 'board';
   let setId = knownSkin(localStorage.getItem('xq_set')) || boardId;
-  const setSrc = (id, p) => `assets/${SKINS[id][2]}${p}.webp?v=3`;
+  const setSrc = (id, p) => `assets/${SKINS[id][2]}${p}.webp?v=4`;
   const pieceSrc = p => setSrc(setId, p);
   function useSkin(board, set) {
     boardId = board; setId = set;
     localStorage.setItem('xq_board', board);
     localStorage.setItem('xq_set', set);
-    $('boardwrap').style.setProperty('--board', `url(assets/${board}.webp)`);
+    $('boardwrap').style.setProperty('--board', `url(assets/${board}.webp?v=2)`);
     $('boardwrap').dataset.board = board;
     if (S) render();
   }
@@ -1632,12 +1632,12 @@
   function drawSkins() {
     const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls || '' });
     const view = $('skinView');
-    view.style.backgroundImage = `url(assets/${trying.board}.webp)`;
-    // Khung xem thử là góc dưới bên trái bàn cờ, rộng 5 ô, cao 2,9 ô.
-    view.replaceChildren(...[['rr', 0, 9], ['rn', 1, 9], ['rb', 2, 9], ['ra', 3, 9], ['rc', 1, 8], ['bc', 3, 8]].flatMap(([p, x, y]) => ['sh', ''].map(cls => {
+    view.style.backgroundImage = `url(assets/${trying.board}.webp?v=2)`;
+    // Khung xem thử là cả bàn cờ thu nhỏ, vài quân thôi để còn thấy tranh trên bàn.
+    view.replaceChildren(...[['br', 0, 0], ['bk', 4, 0], ['bn', 7, 0], ['bp', 0, 3], ['bp', 8, 3], ['rp', 4, 5], ['rp', 0, 6], ['rn', 2, 7], ['rc', 7, 7], ['rr', 0, 9], ['ra', 3, 9], ['rk', 4, 9], ['rb', 6, 9]].flatMap(([p, x, y]) => ['sh', ''].map(cls => {
       const im = el('img', cls);
       im.src = cls ? 'assets/shadow.webp' : setSrc(trying.set, p); im.alt = '';
-      im.style.left = (x + 1) / 5 * 100 + '%'; im.style.top = (y + 1 - 8.1) / 2.9 * 100 + '%';
+      im.style.left = (x + 1) * 10 + '%'; im.style.top = (y + 1) / 11 * 100 + '%';
       return im;
     })));
     const now = skinTab === 'board' ? boardId : setId, id = trying[skinTab];
@@ -1645,7 +1645,7 @@
     $('skinGrid').replaceChildren(...Object.entries(SKINS).map(([k, [board, set, , tier]]) => {
       const b = el('button', (unlocked(k) ? '' : 'locked') + (k === id && k !== now ? ' trying' : '')), pic = el('span');
       b.type = 'button'; b.setAttribute('aria-pressed', k === now);
-      pic.style.backgroundImage = `url(assets/mini${skinTab === 'board' ? k : trying.board}.webp)`;
+      pic.style.backgroundImage = `url(assets/mini${skinTab === 'board' ? k : trying.board}.webp?v=2)`;
       if (skinTab === 'set') { const im = el('img'); im.src = setSrc(k, 'rk'); im.alt = ''; pic.append(im); }
       b.append(pic, skinTab === 'board' ? board : set);
       if (!unlocked(k)) b.append(Object.assign(el('em'), { textContent: 'Hạng ' + R.RANKS[tier][0] }));
@@ -1653,6 +1653,7 @@
         trying[skinTab] = k;
         if (unlocked(k)) { useSkin(skinTab === 'board' ? k : boardId, skinTab === 'set' ? k : setId); if (!S) drawMe(); }
         drawSkins();
+        $('skinBox').scrollTo({ top: 0, behavior: 'smooth' });
       });
       return b;
     }));
@@ -1686,7 +1687,7 @@
     const id = now > was ? Object.keys(SKINS).find(k => SKINS[k][3] === now) : null, box = $('endSkin');
     show('endSkin', !!id);
     if (!id) return;
-    box.querySelector('span').style.backgroundImage = `url(assets/mini${id}.webp)`;
+    box.querySelector('span').style.backgroundImage = `url(assets/mini${id}.webp?v=2)`;
     box.querySelector('img').src = setSrc(id, 'rk');
     box.querySelector('p').textContent = `Bộ mới: bàn ${SKINS[id][0]}, quân ${SKINS[id][1]}`;
     box.querySelector('button').onclick = () => { useSkin(id, id); show('endSkin', false); toast('Đã đổi sang bộ mới'); };
