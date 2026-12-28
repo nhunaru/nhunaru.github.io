@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "092ef15c8020";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "9025fd6fd910";</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
     --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Noto Serif",serif; }
@@ -29,6 +29,7 @@
     background:radial-gradient(ellipse 85% 75% at 42% 38%, rgba(52,24,8,.25), rgba(20,8,3,.72) 70%, rgba(10,4,1,.9)), url(assets/table.webp) center / cover;
   }
   header { width:100%; max-width:1080px; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  header nav { display:flex; gap:8px; }
   h1 { margin:0; font-size:25px; line-height:1.1; letter-spacing:.04em; font-family:var(--serif); text-shadow:0 2px 3px rgba(0,0,0,.6); }
   h1 a { color:var(--gold); text-decoration:none; }
   h2 { margin:0; font-family:var(--serif); font-size:21px; color:var(--gold); }
@@ -136,8 +137,8 @@
   #memeSay::before { content:""; position:absolute; left:-9px; bottom:9px; border:solid transparent; border-width:6px 12px 6px 0; border-right-color:#fffaf0; }
   #taunt { margin:8px 0 4px; font-family:var(--serif); font-style:italic; font-size:24px; line-height:1.3; }
   /* Bàn ngọc màu xanh nên dấu nước đi đổi sang màu kem cho dễ thấy */
-  [data-board=boardjade] .dot { background:radial-gradient(circle at 35% 30%, #fff, #ffe9a8 60%, #d9a94a); box-shadow:0 1px 3px rgba(0,0,0,.7), 0 0 8px rgba(255,236,170,.7); }
-  [data-board=boardjade] .dot.take { background:none; border-color:#fff3c4; box-shadow:0 0 8px rgba(255,243,196,.9); }
+  :is([data-board=boardjade], [data-board=boardluc]) .dot { background:radial-gradient(circle at 35% 30%, #fff, #ffe9a8 60%, #d9a94a); box-shadow:0 1px 3px rgba(0,0,0,.7), 0 0 8px rgba(255,236,170,.7); }
+  :is([data-board=boardjade], [data-board=boardluc]) .dot.take { background:none; border-color:#fff3c4; box-shadow:0 0 8px rgba(255,243,196,.9); }
   @media (prefers-reduced-motion: reduce) { .flash { animation:none; } .fly { animation-name:none; } }
 
   /* Màn hình ván cờ: hai người chơi ngồi hai đầu bàn */
@@ -211,9 +212,6 @@
   .over-banner { margin-top:6px; font-family:var(--serif); font-size:21px; color:var(--gold); font-weight:700; }
   .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
   .prefs { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; }
-  #boards { display:flex; gap:7px; }
-  #boards button { width:38px; height:38px; padding:0; border:0; border-radius:7px; cursor:pointer; background:center / 92% no-repeat, center / cover; box-shadow:inset 0 0 0 1px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.4); }
-  #boards button[aria-pressed=true] { box-shadow:0 0 0 2px #2b1409, 0 0 0 4px var(--gold); }
   #soundBtn { padding:9px 12px; font-size:14px; }
   .prefs label { font-size:14px; color:var(--soft); white-space:nowrap; }
   #vol { flex:1; min-width:0; height:28px; margin:0; accent-color:var(--gold); cursor:pointer; }
@@ -243,6 +241,32 @@
   .mebar b { display:block; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mebar small { display:block; font-size:14px; color:var(--soft); }
   dialog { width:min(400px, calc(100vw - 28px)); padding:22px; border:0; color:var(--ink); scrollbar-color:#9a6a35 #1c0c05; }
+  #skinBox { width:min(520px, calc(100vw - 28px)); }
+  #skinView { position:relative; margin-top:12px; aspect-ratio:5 / 2.9; border-radius:8px; overflow:hidden; background:left bottom / 200% no-repeat; box-shadow:0 0 0 1px var(--line); }
+  #skinView img { position:absolute; width:24%; transform:translate(-50%,-50%); }
+  #skinView img.sh { width:32%; }
+  #skinNote { min-height:2.9em; margin:10px 0; }
+  #skinBox .tabs { grid-template-columns:1fr 1fr; }
+  #skinGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:10px; margin-top:12px; }
+  #skinGrid button { display:flex; flex-direction:column; gap:5px; padding:0; border:0; background:none; color:var(--soft); font:inherit; font-size:13px; line-height:1.25; text-align:center; cursor:pointer; }
+  #skinGrid span { position:relative; display:block; width:100%; aspect-ratio:1.25; border-radius:8px; background:center / cover; box-shadow:inset 0 0 0 1px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.4); }
+  #skinGrid img { position:absolute; left:50%; top:50%; height:94%; transform:translate(-50%,-50%); }
+  #skinGrid .locked span { filter:brightness(.76); }
+  #skinGrid em { font-style:normal; color:#ffb79c; }
+  #skinGrid button[aria-pressed=true] { color:var(--ink); }
+  #skinGrid button[aria-pressed=true] span { box-shadow:0 0 0 2px #2b1409, 0 0 0 4px var(--gold); }
+  #skinGrid button.trying span { box-shadow:0 0 0 2px var(--soft); }
+  #endSkin { display:flex; align-items:center; gap:10px; margin:10px 0; padding:8px 10px; border-radius:8px; background:rgba(16,6,2,.45); text-align:left; }
+  #endSkin.hidden { display:none; }
+  #endSkin span { position:relative; flex:none; width:54px; height:54px; border-radius:7px; background:center / cover; }
+  #endSkin img { width:100%; height:100%; }
+  #endSkin div { flex:1; }
+  #endSkin p { font-size:15px; }
+  #endSkin .btn { margin-top:7px; padding:8px 14px; font-size:15px; }
+  /* Mở được bộ mới thì khung dài hơn, nên thu nhỏ cảnh hài và cho khung nằm trên thanh xem lại */
+  .boardwrap:has(#endBox:not(.hidden)) { z-index:3; }
+  #endBox:has(#endSkin:not(.hidden)) #meme { width:64%; margin:8px auto; }
+  #endBox:has(#endSkin:not(.hidden)) #memeSay { font-size:13px; padding:4px 9px 5px; }
   dialog::backdrop { background:rgba(8,3,1,.7); }
   .phead { display:flex; align-items:center; gap:14px; }
   .phead img { width:84px; height:84px; flex:none; margin:-6px; }
@@ -341,7 +365,8 @@
 
 <header>
   <h1><a href="./">Cờ Tướng Online</a></h1>
-  <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button>
+  <nav><button id="skinBtn2" class="btn ghost hidden" type="button">Bộ cờ</button>
+  <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button></nav>
   <a id="lobbyBtn" class="btn ghost hidden" href="./">Ra sảnh</a>
 </header>
 <p id="offBar" class="hidden" role="status">Máy chủ game đang tắt hoặc mất mạng. Cứ để trang này mở, khi máy chủ bật lại trang sẽ tự kết nối.</p>
@@ -513,6 +538,7 @@
       <p id="taunt" class="hidden">“Còn non lắm bạn ơi”</p>
       <div id="meme" class="hidden"><img id="memePic" alt="Người thắng làm bố, trêu người thua"><span id="memeSay"></span></div>
       <div id="endRank" class="rank hidden"></div>
+      <div id="endSkin" class="hidden"><span><img alt=""></span><div><p></p><button class="btn" type="button">Dùng ngay</button></div></div>
       <p id="againNote"></p>
       <div class="row">
         <button class="btn" id="againBtn" type="button">Ván mới</button>
@@ -566,7 +592,7 @@
         <button class="btn danger hidden" id="resignBtn" type="button">Đầu hàng</button>
       </div>
       <div class="prefs">
-        <div id="boards" role="group" aria-label="Kiểu bàn cờ"></div>
+        <button class="btn ghost" id="skinBtn" type="button">Đổi bàn cờ, quân cờ</button>
       </div>
       <div class="prefs">
         <label for="vol">Âm lượng</label>
@@ -648,7 +674,23 @@
   <p>Cùng hạng: thắng cộng 20, thua trừ 20. Hai người cứ lệch một hạng thì thay đổi 5 điểm: người hạng cao thắng được cộng ít hơn, thua bị trừ nhiều hơn; người hạng thấp thì ngược lại. Mỗi ván cộng hoặc trừ ít nhất 5, nhiều nhất 35.</p>
   <p>Đủ 100 điểm thì lên hạng, điểm dư được giữ lại. Bị trừ quá 0 điểm thì rớt xuống hạng dưới. Hạng Đồng 0 điểm thì không bị trừ nữa.</p>
   <p id="botRule"></p>
+  <p>Mỗi lần lên hạng mở được một bộ bàn cờ và quân cờ mới. Đã mở rồi thì rớt hạng vẫn giữ.</p>
   <div class="row"><button class="btn" id="rankClose" type="button">Đóng</button></div>
+</dialog>
+
+<dialog id="skinBox" class="panel" aria-label="Bàn cờ và quân cờ">
+  <h2>Bàn cờ và quân cờ</h2>
+  <div id="skinView"></div>
+  <p id="skinNote" role="status"></p>
+  <div class="tabs">
+    <button type="button" id="skB" aria-pressed="true">Bàn cờ</button>
+    <button type="button" id="skP" aria-pressed="false">Quân cờ</button>
+  </div>
+  <div id="skinGrid"></div>
+  <div class="row">
+    <button class="btn" id="skinClose" type="button">Đóng</button>
+    <button class="btn ghost" id="skinPair" type="button">Dùng cả bộ</button>
+  </div>
 </dialog>
 
 <div class="toast" id="toast"></div>
@@ -735,7 +777,7 @@
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.style.display = 'block';
-    ($('profBox').open ? $('profBox') : document.body).appendChild(t); // khung hồ sơ nằm trên cùng nên phải đặt vào trong mới thấy
+    (document.querySelector('dialog[open]') || document.body).appendChild(t); // khung đang mở nằm trên cùng nên phải đặt vào trong mới thấy
     clearTimeout(toast._h); toast._h = setTimeout(() => t.style.display = 'none', 2600);
   }
 
@@ -936,33 +978,38 @@
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, wakeAudio);
 
   // Kiểu bàn cờ, mỗi kiểu có bộ quân riêng: mỗi người chọn cho máy mình.
-  const BOARDS = {
-    board: { name: 'Bàn óc chó, quân hoàng dương', set: '' },
-    boardlight: { name: 'Bàn gỗ sáng, quân khảm gỗ hồng', set: 'rosewood' },
-    boardred: { name: 'Bàn gỗ đỏ, quân ngà', set: 'ivory' },
-    boardjade: { name: 'Bàn ngọc bích, quân ngọc trắng', set: 'jade' },
-    boardmarble: { name: 'Bàn cẩm thạch, quân mã não chữ vàng', set: 'onyx' }
+  // Mỗi bộ: tên bàn, tên quân, thư mục ảnh quân, hạng cần đạt (0 = ai cũng dùng được, 1 = Bạc... 9 = Vô Song).
+  const SKINS = {
+    board: ['Gỗ óc chó', 'Hoàng dương', '', 0],
+    boardlight: ['Gỗ sáng', 'Khảm gỗ hồng', 'rosewood', 0],
+    boardred: ['Gỗ đỏ', 'Ngà', 'ivory', 0],
+    boardjade: ['Ngọc bích', 'Ngọc trắng', 'jade', 0],
+    boardmarble: ['Cẩm thạch', 'Mã não', 'onyx', 0],
+    boardbac: ['Gỗ xám ốp bạc', 'Viền bạc', 'bac', 1],
+    boardvang: ['Gỗ mun nét vàng', 'Viền vàng', 'vang', 2],
+    boardbachkim: ['Đá xám bạch kim', 'Sứ men lam', 'bachkim', 3],
+    boardluc: ['Đá lục bảo', 'Viền lục bảo', 'luc', 4],
+    boardkim: ['Đá lam ngọc', 'Pha lê lam', 'kim', 5],
+    boardcao: ['Sơn mài đỏ', 'Sơn mài chữ vàng', 'cao', 6],
+    boarddai: ['Thạch anh tím', 'Viền thạch anh', 'dai', 7],
+    boardhuyen: ['Nham thạch', 'Lửa và băng', 'huyen', 8],
+    boardvo: ['Trời sao', 'Cánh sen vàng', 'vo', 9]
   };
-  let boardId = 'board';
-  const setSrc = (id, p) => `assets/${BOARDS[id].set}${p}.webp?v=3`;
-  const pieceSrc = p => setSrc(boardId, p);
-  function setBoard(id) {
-    if (!Object.hasOwn(BOARDS, id)) id = 'board';
-    localStorage.setItem('xq_board', id);
-    $('boardwrap').style.setProperty('--board', `url(assets/${id}.webp)`);
-    $('boardwrap').dataset.board = id;
-    boardId = id;
+  // boardId là bàn đang dùng, setId là bộ quân đang dùng (gọi theo tên bàn cùng bộ). Chưa chọn riêng quân thì đi theo bàn.
+  const knownSkin = id => (Object.hasOwn(SKINS, id) ? id : null);
+  let boardId = knownSkin(localStorage.getItem('xq_board')) || 'board';
+  let setId = knownSkin(localStorage.getItem('xq_set')) || boardId;
+  const setSrc = (id, p) => `assets/${SKINS[id][2]}${p}.webp?v=3`;
+  const pieceSrc = p => setSrc(setId, p);
+  function useSkin(board, set) {
+    boardId = board; setId = set;
+    localStorage.setItem('xq_board', board);
+    localStorage.setItem('xq_set', set);
+    $('boardwrap').style.setProperty('--board', `url(assets/${board}.webp)`);
+    $('boardwrap').dataset.board = board;
     if (S) render();
-    for (const b of $('boards').children) b.setAttribute('aria-pressed', b.dataset.id === id);
   }
-  for (const [id, { name }] of Object.entries(BOARDS)) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.dataset.id = id; b.title = name; b.setAttribute('aria-label', name);
-    b.style.backgroundImage = `url(${setSrc(id, 'rk')}), url(assets/mini${id}.webp)`;
-    b.addEventListener('click', () => { setBoard(id); toast(name); });
-    $('boards').appendChild(b);
-  }
-  setBoard(localStorage.getItem('xq_board'));
+  useSkin(boardId, setId);
 
   // So với trạng thái trước để báo chiếu, kết quả ván và trả lời của đối thủ đúng một lần.
   function announce(prev) {
@@ -996,6 +1043,8 @@
         const gain = S.result.rank, mineSide = me || w;
         show('endRank', !!gain);
         if (gain) drawRank($('endRank'), gain[mineSide].to, gain[mineSide]);
+        show('endSkin', false);
+        if (gain && me && gain[me]) showPrize(gain[me]);
         const pic = $('memePic');
         show('meme', false);
         $('memeSay').textContent = MEMES[id];
@@ -1570,6 +1619,78 @@
   }
 
   let mine = null; // hồ sơ của mình, dùng ở sảnh
+
+  // Chọn bàn cờ và quân cờ. Bộ mở theo hạng cao nhất từng đạt, chỉ đổi cách hiện trên máy này nên không cần hỏi máy chủ.
+  const bestRank = () => (mine ? R.rankOf(Math.max(mine.best || 0, mine.points)) : 0);
+  const unlocked = id => SKINS[id][3] <= bestRank();
+  // Đăng xuất hoặc đổi hồ sơ thì bộ chưa mở quay về bộ đầu tiên.
+  function checkSkin() {
+    if (!unlocked(boardId) || !unlocked(setId)) useSkin(unlocked(boardId) ? boardId : 'board', unlocked(setId) ? setId : 'board');
+    if ($('skinBox').open) drawSkins();
+  }
+  let trying = { board: boardId, set: setId }, skinTab = 'board';
+  function drawSkins() {
+    const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls || '' });
+    const view = $('skinView');
+    view.style.backgroundImage = `url(assets/${trying.board}.webp)`;
+    // Khung xem thử là góc dưới bên trái bàn cờ, rộng 5 ô, cao 2,9 ô.
+    view.replaceChildren(...[['rr', 0, 9], ['rn', 1, 9], ['rb', 2, 9], ['ra', 3, 9], ['rc', 1, 8], ['bc', 3, 8]].flatMap(([p, x, y]) => ['sh', ''].map(cls => {
+      const im = el('img', cls);
+      im.src = cls ? 'assets/shadow.webp' : setSrc(trying.set, p); im.alt = '';
+      im.style.left = (x + 1) / 5 * 100 + '%'; im.style.top = (y + 1 - 8.1) / 2.9 * 100 + '%';
+      return im;
+    })));
+    const now = skinTab === 'board' ? boardId : setId, id = trying[skinTab];
+    for (const [b, t] of [['skB', 'board'], ['skP', 'set']]) $(b).setAttribute('aria-pressed', t === skinTab);
+    $('skinGrid').replaceChildren(...Object.entries(SKINS).map(([k, [board, set, , tier]]) => {
+      const b = el('button', (unlocked(k) ? '' : 'locked') + (k === id && k !== now ? ' trying' : '')), pic = el('span');
+      b.type = 'button'; b.setAttribute('aria-pressed', k === now);
+      pic.style.backgroundImage = `url(assets/mini${skinTab === 'board' ? k : trying.board}.webp)`;
+      if (skinTab === 'set') { const im = el('img'); im.src = setSrc(k, 'rk'); im.alt = ''; pic.append(im); }
+      b.append(pic, skinTab === 'board' ? board : set);
+      if (!unlocked(k)) b.append(Object.assign(el('em'), { textContent: 'Hạng ' + R.RANKS[tier][0] }));
+      b.addEventListener('click', () => {
+        trying[skinTab] = k;
+        if (unlocked(k)) { useSkin(skinTab === 'board' ? k : boardId, skinTab === 'set' ? k : setId); if (!S) drawMe(); }
+        drawSkins();
+      });
+      return b;
+    }));
+    const [board, set, , tier] = SKINS[id], name = skinTab === 'board' ? 'Bàn ' + board : 'Quân ' + set;
+    const other = skinTab === 'board' ? 'set' : 'board', pair = trying[other] === id;
+    $('skinNote').textContent = unlocked(id) ? `Đang dùng: ${name}.`
+      : `${name} mở khi đạt hạng ${R.RANKS[tier][0]} (đủ ${tier * 100} điểm xếp hạng). ${mine ? `Bạn đang có ${mine.points} điểm.` : 'Hãy đăng nhập hồ sơ để tích điểm.'} Bạn xem thử được ở trên.`;
+    $('skinPair').textContent = unlocked(id) ? 'Dùng cả bộ' : 'Xem thử cả bộ';
+    show('skinPair', !pair);
+  }
+  function openSkins() {
+    trying = { board: boardId, set: setId }; skinTab = 'board';
+    drawSkins();
+    $('skinBox').showModal();
+    $('skinBox').scrollTop = 0;
+  }
+  for (const id of ['skinBtn', 'skinBtn2']) $(id).addEventListener('click', openSkins);
+  $('skB').addEventListener('click', () => { skinTab = 'board'; drawSkins(); });
+  $('skP').addEventListener('click', () => { skinTab = 'set'; drawSkins(); });
+  $('skinClose').addEventListener('click', () => $('skinBox').close());
+  $('skinPair').addEventListener('click', () => {
+    const id = trying[skinTab];
+    trying = { board: id, set: id };
+    if (unlocked(id)) { useSkin(id, id); if (!S) drawMe(); }
+    drawSkins();
+  });
+  // Hết ván mà lên hạng mới cao nhất từ trước tới nay thì khoe bộ vừa mở.
+  function showPrize(gain) {
+    const was = mine ? bestRank() : R.rankOf(gain.from), now = R.rankOf(gain.to);
+    if (mine) { mine.points = gain.to; mine.best = Math.max(mine.best || 0, gain.to); }
+    const id = now > was ? Object.keys(SKINS).find(k => SKINS[k][3] === now) : null, box = $('endSkin');
+    show('endSkin', !!id);
+    if (!id) return;
+    box.querySelector('span').style.backgroundImage = `url(assets/mini${id}.webp)`;
+    box.querySelector('img').src = setSrc(id, 'rk');
+    box.querySelector('p').textContent = `Bộ mới: bàn ${SKINS[id][0]}, quân ${SKINS[id][1]}`;
+    box.querySelector('button').onclick = () => { useSkin(id, id); show('endSkin', false); toast('Đã đổi sang bộ mới'); };
+  }
   function showProfile(p, own) {
     show('profCard', !!p); show('profForm', !p);
     if (p) {
@@ -1599,11 +1720,12 @@
     face($('meAva'), mine, mine ? badge(R.rankOf(mine.points)) : pieceSrc('rk'));
   }
   async function loadMe() {
-    if (!myKey()) return;
+    if (!myKey()) return checkSkin();
     const r = await call('/api/profile?token=' + encodeURIComponent(myKey()), { cache: 'no-store' }).catch(() => null);
     if (r && r.status === 403) localStorage.removeItem('xq_me');
     if (r && r.ok) mine = (await r.json()).player;
     drawMe();
+    if (r && (r.ok || r.status === 403)) checkSkin();
     if (!r && !mine) { $('meName').textContent = 'Chưa nối được máy chủ'; $('meSub').textContent = 'Hồ sơ của bạn vẫn còn, sẽ hiện lại khi có mạng'; }
   }
   $('meBar').addEventListener('click', () => showProfile(mine, true));
@@ -1710,7 +1832,7 @@
   $('profBox').addEventListener('click', e => { if (e.target === $('profBox')) $('profBox').close(); });
   $('profOut').addEventListener('click', () => {
     localStorage.removeItem('xq_me');
-    mine = null; drawMe();
+    mine = null; checkSkin(); drawMe();
     $('profBox').close();
   });
   $('profForm').addEventListener('submit', async e => {
@@ -1719,7 +1841,7 @@
     const d = await post('/api/profile', { name: f.get('name'), password: f.get('password'), create }, 'Chưa mở được hồ sơ');
     if (!d) return;
     localStorage.setItem('xq_me', d.token);
-    mine = d.player; drawMe();
+    mine = d.player; checkSkin(); drawMe();
     e.target.reset();
     $('profBox').close();
     if (create && !S) { showProfile(mine, true); $('avaOpen').click(); } // hồ sơ mới thì mời chọn ảnh luôn
@@ -1967,7 +2089,7 @@
     showInvite();
   } else {
     $('home').classList.remove('hidden');
-    show('rankBtn', true);
+    show('rankBtn', true); show('skinBtn2', true);
     loadMe();
     showRecent(); showLive();
     setInterval(() => { showRecent(); showLive(); }, 5000);
