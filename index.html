@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "79325c35ea1e";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "ad8e21a056a3";</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
     --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Noto Serif",serif; }
@@ -369,7 +369,7 @@
   <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button></nav>
   <a id="lobbyBtn" class="btn ghost hidden" href="./">Ra sảnh</a>
 </header>
-<p id="offBar" class="hidden" role="status">Máy chủ game đang tắt hoặc mất mạng. Cứ để trang này mở, khi máy chủ bật lại trang sẽ tự kết nối.</p>
+<p id="offBar" class="hidden" role="status">Chưa nối được máy chủ game. Hãy kiểm tra mạng rồi cứ để trang này mở, nối được là trang tự chạy tiếp.</p>
 
 <!-- Trang chủ: tạo phòng -->
 <section id="home" class="home hidden">
@@ -712,10 +712,10 @@
   if (gid) token = localStorage.getItem('xq_' + gid);
   const WATCH = !!gid && !token && qs.has('xem'); // chỉ xem ván của người khác
 
-  // Trang đặt trên GitHub (XQ_SITE do github.js ghi vào) phải tự tìm máy chủ, vì link của máy chủ đổi mỗi lần bật.
+  // Trang đặt trên GitHub (XQ_SITE do github.js ghi vào) hỏi server.json xem máy chủ đang ở đâu.
   // Mở thẳng từ máy chủ thì API rỗng, gọi như bình thường.
   const SITE = window.XQ_SITE || null;
-  let API = SITE ? null : '', lastApi = '', finding = null, askedAt = 0;
+  let API = SITE ? null : '', lastApi = '', finding = null, askedAt = 0, useWs = false;
   async function readLink(src, headers) {
     try {
       const r = await fetch(src, { cache: 'no-store', headers, signal: AbortSignal.timeout(8000) });
@@ -725,7 +725,9 @@
   async function alive(url) {
     try {
       const r = await fetch(url + '/api/ping', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-      return r.ok && (await r.json()).game === 'xiangqi';
+      const d = r.ok ? await r.json() : {};
+      useWs = !!d.ws;
+      return d.game === 'xiangqi';
     } catch (e) { return false; }
   }
   function findServer() {
@@ -748,11 +750,48 @@
       return ok;
     })());
   }
+  // Máy chủ trên Cloudflare giới hạn số lượt gọi mỗi ngày, nên trang giữ sẵn một đường nối và gửi mọi yêu cầu qua đó.
+  // Mạng nào chặn kiểu nối này thì tạm gọi từng lượt như bình thường.
+  let sock = null, opening = null, noWsUntil = 0, sockSeq = 0;
+  const waits = new Map();
+  function openSock() {
+    if (sock && sock.readyState === 1) return Promise.resolve(sock);
+    return opening || (opening = new Promise((ok, no) => {
+      const s = new WebSocket(API.replace(/^http/, 'ws') + '/ws'), late = setTimeout(() => s.close(), 8000);
+      s.onopen = () => { clearTimeout(late); sock = s; ok(s); };
+      s.onmessage = e => {
+        const d = JSON.parse(e.data), w = waits.get(d.i);
+        if (w) w.ok(new Response(d.b, { status: d.s }));
+      };
+      s.onclose = () => {
+        clearTimeout(late);
+        no(new Error('không mở được đường nối'));
+        if (sock === s) sock = null;
+        for (const w of waits.values()) if (w.s === s) w.no(new Error('mất đường nối'));
+      };
+    }).finally(() => { opening = null; }));
+  }
+  function ask(s, path, opt = {}) {
+    const i = ++sockSeq;
+    return new Promise((ok, no) => {
+      // Điện thoại vừa mở khóa: đường nối cũ có khi đã chết mà chưa báo. Quá lâu không trả lời thì bỏ, lần sau nối lại.
+      const late = setTimeout(() => { if (sock === s) sock = null; s.close(); waits.get(i).no(new Error('máy chủ không trả lời')); }, 8000);
+      const done = f => x => { clearTimeout(late); waits.delete(i); f(x); };
+      waits.set(i, { s, ok: done(ok), no: done(no) });
+      s.send(JSON.stringify({ i, m: opt.method || 'GET', p: path, b: opt.body }));
+    });
+  }
   // Mọi yêu cầu tới máy chủ đi qua đây.
   async function call(path, opt) {
     if (API === null && !(await findServer())) throw new Error('offline');
-    try { return await fetch(API + path, opt); }
-    catch (e) { if (SITE) API = null; throw e; }
+    try {
+      if (useWs && Date.now() > noWsUntil) {
+        const s = await openSock().catch(() => null);
+        if (s) return await ask(s, path, opt);
+        noWsUntil = Date.now() + 60000;
+      }
+      return await fetch(API + path, opt);
+    } catch (e) { if (SITE) API = null; throw e; }
   }
 
   // Bên Đen ngồi phía dưới thì lật bàn 180 độ để quân của mình luôn ở dưới.
