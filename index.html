@@ -13,7 +13,8 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "ad8e21a056a3";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "d7c0025dffbc";</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Tướng Online","alternateName":["Co Tuong Online","Chơi cờ tướng online"],"description":"Chơi cờ tướng online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
     --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Noto Serif",serif; }
@@ -29,6 +30,7 @@
     background:radial-gradient(ellipse 85% 75% at 42% 38%, rgba(52,24,8,.25), rgba(20,8,3,.72) 70%, rgba(10,4,1,.9)), url(assets/table.webp) center / cover;
   }
   header { width:100%; max-width:1080px; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  body:has(#game:not(.hidden)) header { max-width:1480px; }
   header nav { display:flex; gap:8px; }
   h1 { margin:0; font-size:25px; line-height:1.1; letter-spacing:.04em; font-family:var(--serif); text-shadow:0 2px 3px rgba(0,0,0,.6); }
   h1 a { color:var(--gold); text-decoration:none; }
@@ -103,7 +105,7 @@
   /* Bàn cờ: ảnh render bằng Blender (xem thư mục blender), khung 10 x 11 ô, giao điểm đầu cách mép 1 ô */
   .boardwrap {
     position:relative; z-index:1; aspect-ratio: 1000 / 1100;
-    grid-area:board; width:max(300px, min(640px, calc(100vw - 554px), calc((100vh - 160px) / 1.1)));
+    grid-area:board; width:max(300px, min(900px, calc(100vw - 554px), calc((100vh - 90px) / 1.1)));
     background:var(--board, url(assets/board.webp)) center / 100% 100% no-repeat;
     filter:drop-shadow(0 22px 26px rgba(0,0,0,.55));
     user-select:none; -webkit-user-select:none; cursor:pointer; -webkit-tap-highlight-color:transparent;
@@ -144,8 +146,8 @@
   /* Màn hình ván cờ: hai người chơi ngồi hai đầu bàn */
   .game {
     margin-top:14px; display:grid; gap:14px 24px; justify-content:center;
-    grid-template-columns:128px auto 350px; grid-template-rows:auto 1fr auto 42px;
-    grid-template-areas:"caught board top" "caught board info" "caught board bottom" "caught bar bottom";
+    grid-template-columns:128px auto 350px; grid-template-rows:auto 1fr 42px auto;
+    grid-template-areas:"caught board top" "caught board info" "caught board bar" "caught board bottom";
   }
   .side { display:contents; }
   #plTop { grid-area:top; } #plBottom { grid-area:bottom; }
@@ -176,7 +178,7 @@
 
   /* Thanh dưới bàn cờ: lùi, tiến từng nước, thả biểu cảm, đổi phía nhìn */
   .playbar { grid-area:bar; position:relative; z-index:2; display:flex; align-items:center; justify-content:center; gap:6px; }
-  .playbar .btn { display:flex; align-items:center; justify-content:center; min-width:42px; height:42px; padding:0 11px; font-size:15px; }
+  .playbar .btn { display:flex; align-items:center; justify-content:center; min-width:40px; height:42px; padding:0 9px; font-size:15px; }
   .playbar .btn:disabled { opacity:.4; cursor:default; filter:none; }
   .playbar svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   #stepNow { min-width:62px; text-align:center; font-size:15px; font-variant-numeric:tabular-nums; color:var(--soft); }
@@ -292,6 +294,19 @@
   .stats .wide img { width:52px; height:52px; margin:-4px; }
   .stats .wide dd { font-size:19px; }
   #topList i, #topList em { font-style:normal; }
+  #guide details { margin-top:10px; padding:10px 14px; border-radius:8px; background:rgba(16,6,2,.5); font-size:15px; line-height:1.55; }
+  #guide summary { cursor:pointer; font-weight:700; }
+  #guide details p, #guide ul { margin:8px 0 2px; }
+  #guide ul { padding-left:20px; }
+  /* Năm trận gần nhất trong hồ sơ */
+  #pLogBox h3 { margin:18px 0 0; font-size:16px; color:var(--gold); }
+  #pLog { margin:8px 0 0; padding:0; list-style:none; display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; }
+  #pLog li { display:flex; align-items:center; gap:12px; padding:8px 14px; border-radius:8px; background:rgba(16,6,2,.5); font-size:15px; }
+  #pLog li > b { flex:none; width:46px; color:#9be28f; } #pLog li.lost > b { color:#ff9a8a; }
+  #pLog span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  #pLog small { display:block; margin-top:2px; font-size:13px; color:var(--soft); }
+  #pLog em { flex:none; font-style:normal; font-weight:700; font-variant-numeric:tabular-nums; }
+  #pLogNote { margin:8px 0 0; font-size:15px; color:var(--soft); }
   /* Xếp hạng */
   .ava { position:relative; flex:none; }
   .ava img { display:block; }
@@ -311,8 +326,9 @@
   #rankBox h3 { margin:20px 0 0; font-size:16px; color:var(--gold); }
   #rankBox p { margin:6px 0 0; font-size:15px; line-height:1.5; color:var(--soft); }
   #topList { margin:12px 0 0; padding:0; list-style:none; display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; }
-  #topList li { display:flex; align-items:center; gap:10px; padding:6px 14px 6px 12px; border-radius:8px; background:rgba(16,6,2,.5); }
-  #topList li.mine { box-shadow:inset 0 0 0 1px var(--gold); }
+  #topList button { display:flex; align-items:center; gap:10px; width:100%; padding:6px 14px 6px 12px; border:0; border-radius:8px; background:rgba(16,6,2,.5); color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  #topList button:hover { background:rgba(110,62,22,.5); }
+  #topList .mine { box-shadow:inset 0 0 0 1px var(--gold); }
   #topList .no { min-width:22px; font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; }
   #topList img { width:42px; height:42px; flex:none; }
   #topList span { flex:1; min-width:0; }
@@ -327,8 +343,8 @@
   #profForm .field { margin-top:14px; }
 
   @media (max-width: 1099px) {
-    .boardwrap { width:max(300px, min(640px, calc(100vw - 402px), calc((100vh - 160px) / 1.1))); }
-    .game { grid-template-columns:auto 350px; grid-template-rows:auto 1fr auto 42px auto; grid-template-areas:"board top" "board info" "board bottom" "bar bottom" "caught caught"; }
+    .boardwrap { width:max(300px, min(900px, calc(100vw - 402px), calc((100vh - 90px) / 1.1))); }
+    .game { grid-template-columns:auto 350px; grid-template-rows:auto 1fr 42px auto auto; grid-template-areas:"board top" "board info" "board bar" "board bottom" "caught caught"; }
     .caught { align-self:auto; gap:6px; padding:8px 12px; }
     .caught section { display:flex; align-items:center; gap:10px; min-height:42px; }
     .caught section + section { padding-top:6px; }
@@ -336,6 +352,24 @@
     .caught p, .caught ul { margin:0; justify-content:flex-start; }
     .caught img { width:40px; height:40px; }
     .caught .n { padding:0 4px 1px; font-size:13px; }
+  }
+  /* Có cột bên phải: cột cao đúng bằng bàn cờ, để đồng hồ của mình luôn nằm trong màn hình. Khung giữa dài quá thì cuộn riêng. */
+  @media (min-width: 861px) {
+    body:has(#game:not(.hidden)) { padding-bottom:12px; }
+    .info { contain:size; min-height:210px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--gold) transparent; }
+  }
+  @media (min-width: 861px) and (max-height: 820px) {
+    .game { row-gap:10px; }
+    .info { padding:12px 14px; }
+    .info h2 { font-size:18px; }
+    .info .status { font-size:15px; }
+    .info .tabs, .info .row, .prefs { margin-top:10px; }
+    .info .row { gap:8px; }
+    .info .row .btn, #skinBtn { padding:8px 12px; font-size:14px; }
+    .info .foot { margin-top:10px; }
+    .pl { padding:5px 12px 5px 6px; }
+    .who .ava > img:first-child { width:54px; height:54px; }
+    .who .ava > img.photo:first-child { width:46px; height:46px; margin:4px; }
   }
   @media (max-width: 860px) {
     .home { grid-template-columns:minmax(0, 1fr); gap:14px; }
@@ -346,13 +380,13 @@
     #tiers { grid-template-columns:1fr 1fr; }
     .hero p { font-size:19px; padding:16px 18px; }
     .create, .recent { padding-left:16px; padding-right:16px; }
-    .game { margin-top:8px; gap:10px; grid-template-columns:minmax(0, 640px); grid-template-rows:none; grid-template-areas:"top" "board" "bottom" "bar" "caught" "info"; }
+    .game { margin-top:8px; gap:10px; grid-template-columns:minmax(0, 760px); grid-template-rows:none; grid-template-areas:"top" "board" "bottom" "bar" "caught" "info"; }
     #moveList, #chatList { flex:none; height:280px; }
     .caught img { width:33px; height:33px; }
     .playbar .btn { min-width:38px; padding:0 8px; }
     #stepNow { min-width:50px; font-size:14px; }
     .bubble { left:66px; max-width:calc(100% - 186px); }
-    .boardwrap { justify-self:center; width:max(300px, min(100%, calc((100vh - 230px) / 1.1))); }
+    .boardwrap { justify-self:center; width:max(300px, min(760px, calc(100vw - 6px), calc((100vh - 170px) / 1.1))); } /* điện thoại: bàn tràn sát hai mép */
     .pl { padding:4px 10px 4px 4px; }
     .who .ava > img:first-child { width:50px; height:50px; }
     .who .ava > img.photo:first-child { width:42px; height:42px; margin:4px; }
@@ -450,8 +484,8 @@
           <label><input type="radio" name="min" value="5"><span>5</span></label>
           <label><input type="radio" name="min" value="10"><span>10</span></label>
           <label><input type="radio" name="min" value="15"><span>15</span></label>
-          <label><input type="radio" name="min" value="20" checked><span>20</span></label>
-          <label><input type="radio" name="min" value="30"><span>30</span></label>
+          <label><input type="radio" name="min" value="20"><span>20</span></label>
+          <label><input type="radio" name="min" value="30" checked><span>30</span></label>
           <label><input type="radio" name="min" value="60"><span>60</span></label>
       </div>
     </fieldset>
@@ -499,6 +533,33 @@
     <h2>Phòng của bạn</h2>
     <p>Phòng đã chơi xong sẽ tự xóa khi cả hai rời đi. Muốn giữ phòng nào thì bấm Lưu phòng.</p>
     <div id="recentList">Chưa có phòng nào.</div>
+  </div>
+  <div class="recent panel" id="guide">
+    <h2>Cách chơi cờ tướng online</h2>
+    <p>Cờ tướng là cờ của hai người, mỗi bên 16 quân. Đỏ đi trước, ai chiếu bí được Tướng đối phương thì thắng. Trang này chơi miễn phí ngay trên trình duyệt, không cần cài đặt hay đăng ký.</p>
+    <details><summary>Luật đi của từng quân</summary>
+      <ul>
+        <li><b>Tướng</b> đi ngang hoặc dọc một ô, không ra khỏi cung. Hai Tướng không được nhìn thẳng mặt nhau.</li>
+        <li><b>Sĩ</b> đi chéo một ô trong cung.</li>
+        <li><b>Tượng</b> đi chéo đúng hai ô, không qua sông, bị cản khi có quân đứng giữa.</li>
+        <li><b>Xe</b> đi ngang hoặc dọc tùy ý, không nhảy qua quân khác.</li>
+        <li><b>Pháo</b> đi như Xe, nhưng muốn ăn quân thì phải nhảy qua đúng một quân.</li>
+        <li><b>Mã</b> đi một ô thẳng rồi một ô chéo, bị cản khi có quân đứng sát ở ô thẳng.</li>
+        <li><b>Tốt</b> đi thẳng một ô, qua sông rồi thì được đi ngang, không bao giờ đi lùi.</li>
+      </ul>
+    </details>
+    <details><summary>Khi nào thì thắng, khi nào thì thua</summary>
+      <p>Bị chiếu bí, hết nước đi, hết giờ hoặc đầu hàng là thua. Mỗi nước đi được cộng thêm vài giây.</p>
+    </details>
+    <details><summary>Chơi với máy</summary>
+      <p>Có ba cấp độ dễ, trung bình và khó. Hợp để tập trước khi đánh với người thật.</p>
+    </details>
+    <details><summary>Chơi với bạn bè</summary>
+      <p>Bấm Tạo phòng, đặt tên và mật khẩu, rồi gửi link cho bạn. Điện thoại và máy tính đánh chung một ván được.</p>
+    </details>
+    <details><summary>Đánh xếp hạng</summary>
+      <p>Tạo hồ sơ rồi bấm Tìm trận. Có 10 bậc, từ Đồng trở lên. 10 người nhiều điểm nhất hiện ở Bảng xếp hạng, ai cũng xem được hồ sơ và 5 trận gần nhất của họ.</p>
+    </details>
   </div>
 </section>
 
@@ -641,6 +702,11 @@
       <div><dt>Số nước mỗi ván</dt><dd id="pAvg"></dd></div>
       <div class="wide"><img id="pFavImg" alt=""><span><dt>Hay đi quân nào nhất</dt><dd id="pFav"></dd></span></div>
     </dl>
+    <div id="pLogBox">
+      <h3>5 trận gần nhất với người</h3>
+      <ol id="pLog"></ol>
+      <p id="pLogNote"></p>
+    </div>
     <div class="row">
       <button class="btn" id="profClose" type="button">Đóng</button>
       <button class="btn ghost" id="profOut" type="button">Đăng xuất</button>
@@ -666,6 +732,7 @@
 
 <dialog id="rankBox" class="panel" aria-label="Bảng xếp hạng">
   <h2>Bảng xếp hạng</h2>
+  <p>10 người nhiều điểm nhất. Bấm vào tên để xem hồ sơ.</p>
   <ol id="topList"></ol>
   <p id="topNote"></p>
   <h3>Các hạng, từ thấp đến cao</h3>
@@ -695,7 +762,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="rules.js?v=9"></script>
+<script src="rules.js?v=10"></script>
 <script>
 (function () {
   const R = XQRules;
@@ -1731,6 +1798,30 @@
     box.querySelector('p').textContent = `Bộ mới: bàn ${SKINS[id][0]}, quân ${SKINS[id][1]}`;
     box.querySelector('button').onclick = () => { useSkin(id, id); show('endSkin', false); toast('Đã đổi sang bộ mới'); };
   }
+  // Lịch sử đấu chỉ tải khi có người mở hồ sơ ra xem.
+  let logSeq = 0;
+  async function drawLog(p) {
+    const seq = ++logSeq;
+    show('pLogBox', !!p.id);
+    if (!p.id) return; // máy chủ còn chạy bản cũ
+    $('pLog').replaceChildren();
+    $('pLogNote').textContent = 'Đang tải…'; show('pLogNote', true);
+    const r = await call('/api/player?id=' + encodeURIComponent(p.id), { cache: 'no-store' }).catch(() => null);
+    const d = r && r.ok ? await r.json().catch(() => null) : null;
+    if (seq !== logSeq) return; // đã mở hồ sơ khác
+    $('pLogNote').textContent = !d ? 'Chưa tải được lịch sử đấu.' : d.log.length ? '' : 'Chưa có trận nào được ghi lại.';
+    show('pLogNote', !!$('pLogNote').textContent);
+    if (d) $('pLog').replaceChildren(...d.log.map(x => {
+      const li = document.createElement('li'), b = document.createElement('b'), box = document.createElement('span'), small = document.createElement('small'), em = document.createElement('em');
+      li.className = x.win ? '' : 'lost';
+      b.textContent = x.win ? 'Thắng' : 'Thua';
+      small.textContent = [`Cầm quân ${x.side === 'red' ? 'Đỏ' : 'Đen'}`, REASON[x.reason], `${x.moves} nước`, new Date(x.at).toLocaleString('vi', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(', ');
+      box.append('Gặp ' + (x.foe || 'Khách'), small);
+      em.textContent = x.change === null ? '' : (x.change < 0 ? '−' : x.change ? '+' : '') + Math.abs(x.change);
+      li.append(b, box, em);
+      return li;
+    }));
+  }
   function showProfile(p, own) {
     show('profCard', !!p); show('profForm', !p);
     if (p) {
@@ -1751,6 +1842,7 @@
       show('pFavImg', !!p.fav);
       show('profOut', own);
       drawRank($('pRank'), p.points);
+      drawLog(p);
     }
     if (!$('profBox').open) { openAva(false); $('profBox').showModal(); }
   }
@@ -1851,15 +1943,18 @@
     $('topNote').textContent = !d ? 'Chưa tải được danh sách, hãy thử lại.' : d.top.length ? '' : 'Chưa có ai đánh xong ván xếp hạng nào.';
     show('topNote', !!$('topNote').textContent);
     if (d) $('topList').replaceChildren(...d.top.map((p, i) => {
-      const li = document.createElement('li'), no = document.createElement('i'), img = document.createElement('img');
+      const li = document.createElement('li'), row = document.createElement('button'), no = document.createElement('i'), img = document.createElement('img');
       const box = document.createElement('span'), b = document.createElement('b'), small = document.createElement('small'), pts = document.createElement('em');
-      if (mine && mine.name === p.name) li.className = 'mine';
+      row.type = 'button';
+      if (mine && mine.name === p.name) row.className = 'mine';
       no.className = 'no'; no.textContent = i + 1;
       face(img, p, badge(R.rankOf(p.points))); img.alt = '';
       b.textContent = p.name; small.textContent = rankName(p.points);
       pts.className = 'pts'; pts.textContent = rankPts(p.points) + ' điểm';
       box.append(b, small);
-      li.append(no, img, box, pts);
+      row.append(no, img, box, pts);
+      row.addEventListener('click', () => showProfile(p, false));
+      li.append(row);
       return li;
     }));
   }
@@ -1930,12 +2025,12 @@
   for (const t of Object.keys(TABS)) $(t).addEventListener('click', () => pickTab(t));
 
   function drawBot() {
-    const [min, inc] = R.QUICK.ranked, about = {
+    const level = new FormData($('botForm')).get('level'), [min, inc] = R.BOT.time[level], about = {
       easy: 'Máy hay sơ hở, hợp với người mới chơi. Được đi lại thoải mái.',
       medium: 'Máy ít để mất quân, biết tính trước vài nước. Được đi lại thoải mái.',
       hard: `Máy tính rất kỹ, mỗi ván được đi lại ${R.BOT.undos} lần. Có hồ sơ và thắng mà không đi lại lần nào thì được +${R.BOT.prize} điểm xếp hạng, mỗi ngày tối đa ${R.BOT.daily} ván. Thua không bị trừ.`
     };
-    $('botHint').textContent = `${about[new FormData($('botForm')).get('level')]} Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
+    $('botHint').textContent = `${about[level]} Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
   }
   $('botForm').addEventListener('change', drawBot);
   drawBot();
@@ -2101,7 +2196,7 @@
 
   async function showInvite() {
     $('home').classList.remove('hidden');
-    show('recentBox', false); show('liveBox', false);
+    show('recentBox', false); show('liveBox', false); show('guide', false);
     show('lobbyBtn', true);
     loadMe();
     pickTab('tabEnter');
