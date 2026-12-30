@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/co-vua/">
 <meta property="og:url" content="https://nhunaru.github.io/co-vua/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/sharevua.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "f6c9584c23f1";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "6bd8278aeb51";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Vua Online","alternateName":["Co Vua Online","Chơi cờ vua online"],"description":"Chơi cờ vua online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   /* Màu của trang đi theo kiểu bàn cờ đang chọn. l, d: ô sáng, ô tối. mv: ô vừa đi. go: nút chính. */
@@ -205,6 +205,7 @@
   #chatList p.mine { align-self:flex-end; border-radius:12px 12px 4px 12px; background:var(--btn); }
   #chatList p.emo { font-size:28px; line-height:1.2; }
   #chatList small { display:block; font-size:13px; line-height:1.3; color:var(--soft); }
+  #paneChat { min-height:auto; } /* màn hình thấp thì cả khung cuộn, không để ô nhắn đè lên hàng nút */
   #chatForm { display:flex; gap:8px; margin-top:10px; }
   #chatForm .field { flex:1; min-width:0; }
   #chatForm .field input { margin:0; }
@@ -1293,7 +1294,8 @@
     const fresh = (list || []).filter(c => c.n > lastTalk);
     if (!fresh.length) { if (!prev || prev.round !== S.round) drawChat(); return; }
     lastTalk = fresh[fresh.length - 1].n;
-    talk = [...talk, ...fresh].slice(-50);
+    if (me && fresh.some(c => c.by === me)) chatEnd = true; // mình vừa nhắn thì phải thấy tin của mình
+    talk = [...talk, ...fresh].slice(-200);
     drawChat();
     if (!prev) return; // vừa mở trang thì không diễn lại tin cũ
     const news = fresh.filter(c => !(me && c.by === me)), seen = chatOff ? [] : news;
@@ -1303,9 +1305,13 @@
     for (const c of chatOff ? fresh.filter(c => me && c.by === me) : fresh) c.by ? sayBubble(c) : flyEmoji(c.text);
   }
   function drawUnread() { show('unread', unread > 0); $('unread').textContent = unread > 9 ? '9+' : unread; }
+  // Đang ở cuối thì luôn bám theo tin mới, kể cả khi khung chat bị thấp đi vì hiện thêm nút. Chỉ thôi bám khi người dùng tự cuộn lên.
+  let chatEnd = true, chatH = 0;
+  const chatDown = () => { chatEnd = true; $('chatList').scrollTop = $('chatList').scrollHeight; };
+  $('chatList').addEventListener('scroll', () => { const b = $('chatList'); if (b.clientHeight === chatH) chatEnd = b.scrollHeight - b.scrollTop - b.clientHeight < 40; });
+  new ResizeObserver(() => { chatH = $('chatList').clientHeight; if (chatEnd) chatDown(); }).observe($('chatList'));
   function drawChat() {
     const box = $('chatList'), list = talk.filter(c => !chatOff || (me && c.by === me));
-    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.replaceChildren(...list.map(c => {
       const own = me && c.by === me, p = document.createElement('p');
       p.className = (own ? 'mine' : '') + (isEmo(c.text) ? ' emo' : '');
@@ -1319,7 +1325,7 @@
       return p;
     }));
     if (!list.length) box.replaceChildren(Object.assign(document.createElement('p'), { className: 'note', textContent: chatOff ? 'Bạn đang ẩn tin nhắn của người khác.' : 'Chưa có tin nhắn nào.' }));
-    if (atEnd) box.scrollTop = box.scrollHeight;
+    if (chatEnd) chatDown();
   }
   function sayBubble(c) {
     const pl = $((c.by === 'black') === flip() ? 'plBottom' : 'plTop'), old = pl.querySelector('.bubble');
@@ -1791,7 +1797,7 @@
       $(t).setAttribute('aria-pressed', t === tab);
     }
     if (tab === 'gtMoves' && S) renderMoves();
-    if (tab === 'gtChat') { unread = 0; drawUnread(); $('chatList').scrollTop = $('chatList').scrollHeight; }
+    if (tab === 'gtChat') { unread = 0; drawUnread(); chatDown(); }
   }
   for (const t of Object.keys(PANES)) $(t).addEventListener('click', () => pickPane(t));
 
