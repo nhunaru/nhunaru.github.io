@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "d7c0025dffbc";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "89d18b902121";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Tướng Online","alternateName":["Co Tuong Online","Chơi cờ tướng online"],"description":"Chơi cờ tướng online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
@@ -774,8 +774,8 @@
   const validId = id => typeof id === 'string' && /^[0-9a-f]{12}$/.test(id);
   const gid = validId(qs.get('g')) ? qs.get('g') : null;
 
-  let S = null, me = null, token = null, offset = 0, selected = -1, targets = [], lastKey = '';
-  let reqSeq = 0, shownSeq = 0;
+  let S = null, me = null, token = null, offset = 0, selected = -1, targets = [], lastKey = '', lastBoardKey = '';
+  let reqSeq = 0, shownSeq = 0, lastRefreshAt = 0, lastLobbyAt = 0, pushTimer = 0;
   if (gid) token = localStorage.getItem('xq_' + gid);
   const WATCH = !!gid && !token && qs.has('xem'); // chỉ xem ván của người khác
 
@@ -827,7 +827,15 @@
       const s = new WebSocket(API.replace(/^http/, 'ws') + '/ws'), late = setTimeout(() => s.close(), 8000);
       s.onopen = () => { clearTimeout(late); sock = s; ok(s); };
       s.onmessage = e => {
-        const d = JSON.parse(e.data), w = waits.get(d.i);
+        let d;
+        try { d = JSON.parse(e.data); } catch (err) { return; }
+        if (d.push) {
+          if (d.push === gid && !gone && !pushTimer) {
+            pushTimer = setTimeout(() => { pushTimer = 0; refresh(); }, 40);
+          }
+          return;
+        }
+        const w = waits.get(d.i);
         if (w) w.ok(new Response(d.b, { status: d.s }));
       };
       s.onclose = () => {
@@ -842,10 +850,14 @@
     const i = ++sockSeq;
     return new Promise((ok, no) => {
       // Điện thoại vừa mở khóa: đường nối cũ có khi đã chết mà chưa báo. Quá lâu không trả lời thì bỏ, lần sau nối lại.
-      const late = setTimeout(() => { if (sock === s) sock = null; s.close(); waits.get(i).no(new Error('máy chủ không trả lời')); }, 8000);
+      const late = setTimeout(() => { if (sock === s) sock = null; try { s.close(); } catch (e) { /* đã đóng */ } const w = waits.get(i); if (w) w.no(new Error('máy chủ không trả lời')); }, 8000);
       const done = f => x => { clearTimeout(late); waits.delete(i); f(x); };
       waits.set(i, { s, ok: done(ok), no: done(no) });
-      s.send(JSON.stringify({ i, m: opt.method || 'GET', p: path, b: opt.body }));
+      try {
+        s.send(JSON.stringify({ i, m: opt.method || 'GET', p: path, b: opt.body }));
+      } catch (e) {
+        done(no)(e);
+      }
     });
   }
   // Mọi yêu cầu tới máy chủ đi qua đây.
@@ -1036,7 +1048,7 @@
 
   const SOUNDS = ['place', 'check', 'taunt', 'win', ...Object.keys(MEMES).map(m => 'say' + m)];
   const Audio_ = window.AudioContext || window.webkitAudioContext;
-  let ac = null, master = null, soundOn = localStorage.getItem('xq_sound') !== 'off';
+  let ac = null, master = null, clipsLoaded = false, soundOn = localStorage.getItem('xq_sound') !== 'off';
   let volume = parseInt(localStorage.getItem('xq_vol'), 10);
   if (!(volume > 0 && volume <= 100)) volume = 100;
   const clips = {}, playing = new Set();
@@ -1047,6 +1059,9 @@
       master = ac.createGain();
       master.connect(ac.destination);
       drawSound();
+    }
+    if (gid && !clipsLoaded) {
+      clipsLoaded = true;
       for (const n of SOUNDS) {
         fetch(`assets/${n}.mp3?v=2`).then(r => r.arrayBuffer())
           .then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
@@ -1499,9 +1514,10 @@
   const myKey = () => localStorage.getItem('xq_me');
   // Mã ngẫu nhiên của trình duyệt này, chỉ để đếm số người online và số người xem.
   if (!/^[0-9a-f]{32}$/.test(localStorage.getItem('xq_vid') || '')) localStorage.setItem('xq_vid', newToken());
-  const seatQuery = tk => {
+  const seatQuery = (tk, fullMoves = false) => {
     const q = new URLSearchParams({ v: localStorage.getItem('xq_vid') });
     if (gid) q.set('c', lastTalk);
+    if (gid && !fullMoves && S && Array.isArray(S.moves)) q.set('m', S.moves.length);
     if (WATCH) q.set('watch', '1');
     if (tk) q.set('token', tk);
     if (tk && myKey()) q.set('p', myKey());
@@ -1509,11 +1525,12 @@
   };
 
   let poll = 0;
-  async function refresh() {
+  async function refresh(fullMoves = false) {
     if (!gid) return;
+    lastRefreshAt = Date.now();
     const seq = ++reqSeq;
     try {
-      const r = await call(`/api/games/${gid}${seatQuery(token)}`, { cache: 'no-store' });
+      const r = await call(`/api/games/${gid}${seatQuery(token, fullMoves)}`, { cache: 'no-store' });
       if (r.status === 404) {
         // Ván đã xong thì vẫn cho xem lại bàn cờ dù phòng vừa bị xóa bớt.
         $('status').textContent = WATCH ? 'Ván này đã kết thúc và phòng đã đóng.' : 'Phòng này đã bị xóa hoặc không tồn tại.';
@@ -1531,9 +1548,18 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const s = await r.json();
       if (seq < shownSeq) return; // phản hồi cũ đến muộn, bỏ qua để bàn cờ không bị lùi lại
+      if (s.moves === null) {
+        if (!S || !Array.isArray(S.moves) || s.board !== S.board || s.round !== S.round) {
+          if (!fullMoves) return refresh(true);
+          s.moves = [];
+        } else {
+          s.moves = S.moves;
+        }
+      }
       shownSeq = seq;
       offset = s.serverNow - Date.now();
 
+      const boardKey = [s.version, s.status, s.you, s.redTurn, s.board, s.round, selected, targets.join(','), past, flip(), boardId, setId].join('|');
       const key = [s.version, s.status, s.you, s.seats.red, s.seats.black, s.redTurn, s.paused, s.board, s.undo && s.undo.by, s.canUndo, s.round, s.saved, s.watchers, JSON.stringify([s.players, s.rematch, s.bot, s.rest, s.restAsk, s.status === 'over' && s.here])].join('|');
       const prev = S;
       S = s; me = s.you;
@@ -1541,8 +1567,17 @@
       if (s.status !== 'playing') { selected = -1; targets = []; }
       // Đang xem lại mà có người đi lại, hết ván hoặc sang ván mới thì về thế cờ hiện tại.
       if (prev && (prev.round !== s.round || prev.status !== s.status || s.moves.length < prev.moves.length || past >= s.moves.length)) past = null;
-      if (key !== lastKey) { lastKey = key; render(); announce(prev); }
-      else updateClocks();
+      const finalBoardKey = [s.version, s.status, s.you, s.redTurn, s.board, s.round, selected, targets.join(','), past, flip(), boardId, setId].join('|');
+      if (finalBoardKey !== lastBoardKey || boardKey !== lastBoardKey) {
+        lastBoardKey = finalBoardKey; lastKey = key;
+        render(); announce(prev);
+      } else if (key !== lastKey) {
+        lastKey = key;
+        if (!gone) renderInfo();
+        announce(prev);
+      } else {
+        updateClocks();
+      }
       takeChat(s.chat, prev);
     } catch (e) {
       if (seq < shownSeq) return;
@@ -2175,13 +2210,37 @@
   let recentKey = '', recentSeq = 0;
   async function showRecent() {
     const seq = ++recentSeq;
-    const rooms = await Promise.all(recentIds().map(async id => {
-      const tk = localStorage.getItem('xq_' + id);
-      const res = await call(`/api/games/${id}?peek=1${tk ? '&token=' + encodeURIComponent(tk) : ''}`, { cache: 'no-store' }).catch(() => null);
-      if (!res) return 'offline';
-      if (res.status === 404) { forget(id); return null; }
-      return { id, tk, r: res.ok ? await res.json().catch(() => null) : null };
-    }));
+    const ids = recentIds();
+    let rooms = null;
+    if (!ids.length) {
+      rooms = [];
+    } else {
+      const batch = await call('/api/peek', {
+        method: 'POST',
+        body: JSON.stringify({ rooms: ids.map(id => ({ id, token: localStorage.getItem('xq_' + id) || '' })) })
+      }).catch(() => null);
+      if (batch && batch.ok) {
+        const d = await batch.json().catch(() => null);
+        if (d && Array.isArray(d.rooms)) {
+          rooms = d.rooms.map(x => {
+            if (x.missing) { forget(x.id); return null; }
+            return { id: x.id, tk: localStorage.getItem('xq_' + x.id), r: x.ok ? x.r : null };
+          });
+        }
+      } else if (!batch) {
+        rooms = ['offline'];
+      }
+    }
+    // Máy chủ còn chạy bản cũ chưa có /api/peek thì hỏi từng phòng như trước.
+    if (rooms === null) {
+      rooms = await Promise.all(ids.map(async id => {
+        const tk = localStorage.getItem('xq_' + id);
+        const res = await call(`/api/games/${id}?peek=1${tk ? '&token=' + encodeURIComponent(tk) : ''}`, { cache: 'no-store' }).catch(() => null);
+        if (!res) return 'offline';
+        if (res.status === 404) { forget(id); return null; }
+        return { id, tk, r: res.ok ? await res.json().catch(() => null) : null };
+      }));
+    }
     // Mất mạng, hoặc đã có lần hỏi mới hơn, thì giữ nguyên danh sách đang hiện.
     if (seq !== recentSeq) return;
     if (rooms.includes('offline')) {
@@ -2217,7 +2276,13 @@
     show('lobbyBtn', true);
     wakeAudio();
     loadMe();
-    poll = setInterval(refresh, WATCH ? 2000 : 1500);
+    poll = setInterval(() => {
+      const age = Date.now() - lastRefreshAt;
+      if (document.hidden && age < 45000) return;
+      if (useWs && sock && sock.readyState === 1 && age < 12000) return;
+      refresh();
+    }, WATCH ? 2000 : 1500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !gone) refresh(); });
     refresh();
     setInterval(updateClocks, 250);
   } else if (gid) {
@@ -2226,8 +2291,13 @@
     $('home').classList.remove('hidden');
     show('rankBtn', true); show('skinBtn2', true);
     loadMe();
-    showRecent(); showLive();
-    setInterval(() => { showRecent(); showLive(); }, 5000);
+    const pollLobby = () => { lastLobbyAt = Date.now(); showRecent(); showLive(); };
+    pollLobby();
+    setInterval(() => {
+      if (document.hidden && Date.now() - lastLobbyAt < 45000) return;
+      pollLobby();
+    }, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLobby(); });
     if (qs.has('g')) toast('Link phòng không hợp lệ');
   }
 })();
