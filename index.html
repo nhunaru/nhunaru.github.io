@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "89d18b902121";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "a2c064034b55";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Tướng Online","alternateName":["Co Tuong Online","Chơi cờ tướng online"],"description":"Chơi cờ tướng online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
@@ -372,6 +372,9 @@
     .who .ava > img.photo:first-child { width:46px; height:46px; margin:4px; }
   }
   @media (max-width: 860px) {
+    header { flex-wrap:wrap; }
+    header nav { gap:6px; }
+    header nav .btn { padding:9px 11px; font-size:14px; }
     .home { grid-template-columns:minmax(0, 1fr); gap:14px; }
     .hero { min-height:230px; }
     .tabs { grid-template-columns:1fr 1fr; }
@@ -399,7 +402,8 @@
 
 <header>
   <h1><a href="./">Cờ Tướng Online</a></h1>
-  <nav><button id="skinBtn2" class="btn ghost hidden" type="button">Bộ cờ</button>
+  <nav><a id="otherGame" class="btn ghost hidden" href="co-vua/">Sang cờ vua</a>
+  <button id="skinBtn2" class="btn ghost hidden" type="button">Bộ cờ</button>
   <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button></nav>
   <a id="lobbyBtn" class="btn ghost hidden" href="./">Ra sảnh</a>
 </header>
@@ -1547,6 +1551,7 @@
       if (r.status === 403) { localStorage.removeItem('xq_' + gid); location.reload(); return; }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const s = await r.json();
+      if (s.game === 'chess') { location.replace('co-vua/' + location.search); return; } // link phòng cờ vua mà mở ở trang cờ tướng
       if (seq < shownSeq) return; // phản hồi cũ đến muộn, bỏ qua để bàn cờ không bị lùi lại
       if (s.moves === null) {
         if (!S || !Array.isArray(S.moves) || s.board !== S.board || s.round !== S.round) {
@@ -2046,6 +2051,7 @@
     if (!d) return;
     localStorage.removeItem('xq_pending');
     localStorage.setItem('xq_' + d.id, d.token);
+    if (d.game === 'chess') { location.href = 'co-vua/?g=' + d.id; return; } // phòng cờ vua thì sang trang cờ vua
     remember(d.id, f.get('name'));
     if (d.id === gid) location.reload(); else location.href = '?g=' + d.id;
   });
@@ -2289,7 +2295,7 @@
     showInvite();
   } else {
     $('home').classList.remove('hidden');
-    show('rankBtn', true); show('skinBtn2', true);
+    show('otherGame', true); show('rankBtn', true); show('skinBtn2', true);
     loadMe();
     const pollLobby = () => { lastLobbyAt = Date.now(); showRecent(); showLive(); };
     pollLobby();
