@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/co-vua/">
 <meta property="og:url" content="https://nhunaru.github.io/co-vua/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/sharevua.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "27a5dbadd2cf";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "527ddb867060";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Vua Online","alternateName":["Co Vua Online","Chơi cờ vua online"],"description":"Chơi cờ vua online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   /* Màu của trang đi theo kiểu bàn cờ đang chọn. l, d: ô sáng, ô tối. mv: ô vừa đi. go: nút chính. */
@@ -86,6 +86,11 @@
   #enterForm .field { margin-top:16px; }
   #matchForm p, #botForm p { margin:16px 0 0; font-size:15px; line-height:1.5; color:var(--soft); }
   #matchForm p b { font-weight:600; color:var(--ink); }
+  #seekBox { margin:12px 0; padding:4px 8px 4px 14px; border-radius:8px; background:var(--deep); }
+  #seekBox > div { display:flex; align-items:center; gap:10px; min-height:48px; font-size:15px; font-weight:600; }
+  #seekBox > div::before { content:''; flex:none; width:9px; height:9px; border-radius:50%; background:#5fb96b; }
+  #seekBox span { flex:1; min-width:0; }
+  #seekBox .btn { flex:none; width:auto; margin:0; padding:8px 14px; font-size:14px; }
   #matchWait { margin-top:18px; padding:20px 16px; text-align:center; border-radius:8px; background:var(--deep); }
   #matchWait b { display:block; font-size:19px; font-variant-numeric:tabular-nums; }
   #matchWait p { margin:8px 0 0; }
@@ -384,6 +389,7 @@
   </div>
   <div class="create panel">
     <button type="button" class="mebar" id="meBar"><img id="meAva" alt=""><span><b id="meName">Bạn chưa có hồ sơ</b><small id="meSub">Bấm để đăng nhập, chọn ảnh đại diện, đánh xếp hạng</small></span></button>
+    <div id="seekBox" class="hidden" role="status"></div>
     <div class="tabs">
       <button type="button" id="tabMatch" aria-pressed="true">Tìm trận</button>
       <button type="button" id="tabBot" aria-pressed="false">Đánh máy</button>
@@ -1028,12 +1034,43 @@
     $('matchClock').textContent = `Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
   }
 
+  // Những ai đang tìm trận: loại ván nào có người chờ thì hiện một dòng, bấm là vào tìm đúng loại đó. seek là số máy chủ báo ở /api/live.
+  function drawSeek() {
+    const here = seek && seek[GAME], there = seek && seek[OTHER.game], rows = [];
+    const row = (n, text, btn) => {
+      const el = document.createElement('div'), span = document.createElement('span');
+      span.textContent = `${n} người đang tìm ${text}`;
+      btn.className = 'btn ghost';
+      el.append(span, btn);
+      rows.push(el);
+    };
+    for (const [kind, text] of [['ranked', 'trận xếp hạng'], ['casual', 'trận chơi thường']]) {
+      // Mình đang tìm loại này thì người được đếm chính là mình.
+      if (!here || !here[kind] || (hunt && hunt.ranked === (kind === 'ranked'))) continue;
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: hunt ? 'Đổi sang' : 'Đánh ngay' });
+      b.addEventListener('click', () => joinSeek(kind));
+      row(here[kind], text, b);
+    }
+    const far = there ? there.ranked + there.casual : 0;
+    if (far && !hunt) row(far, `trận bên ${OTHER.name}`, Object.assign(document.createElement('a'), { href: $('otherGame').href, textContent: 'Sang đó' }));
+    $('seekBox').replaceChildren(...rows);
+    show('seekBox', rows.length > 0);
+  }
+  function joinSeek(kind) {
+    if (hunt) $('matchStop').click();
+    pickTab('tabMatch');
+    $('matchForm').elements.kind.value = kind;
+    drawKind();
+    $('matchForm').requestSubmit();
+  }
+
   function drawHunt() {
+    if (!!hunt === $('matchWait').classList.contains('hidden')) drawSeek(); // vừa bắt đầu hoặc vừa thôi tìm
     show('matchPick', !hunt); show('matchWait', !!hunt);
     if (!hunt) return;
     const sec = Math.floor((Date.now() - hunt.since) / 1000);
     $('matchTime').textContent = `Đang tìm đối thủ… ${fmt(sec * 1000)}`;
-    $('matchHint').textContent = sec < 30 ? 'Cứ để trang này mở, có người là vào ván ngay.'
+    $('matchHint').textContent = sec < 30 ? 'Cứ để trang này mở. Người khác vào sảnh sẽ thấy bạn đang chờ, có người là vào ván ngay.'
       : 'Chưa có ai đang tìm cùng loại ván. Bạn có thể chờ tiếp, đánh với máy, hoặc tạo phòng rồi gửi link cho bạn bè.';
   }
 
@@ -2338,7 +2375,8 @@
   });
 
   // Tìm trận: hỏi máy chủ 2 giây một lần bằng cùng một vé, ghép được thì vào thẳng phòng.
-  let hunt = null;
+  let hunt = null, seek = null;
+  const GAME = 'chess', OTHER = { game: 'xiangqi', name: 'cờ tướng' };
   $('matchForm').addEventListener('change', drawKind);
   drawKind();
   async function askMatch(h, cancel) {
@@ -2375,6 +2413,8 @@
   });
   $('matchStop').addEventListener('click', () => {
     const h = hunt;
+    // Còn đang chờ tức là không có ai khác tìm cùng loại, nên thôi tìm thì số đó về 0 ngay, khỏi đợi lần hỏi sau.
+    if (h && seek) { seek[GAME][h.ranked ? 'ranked' : 'casual'] = 0; liveKey = ''; }
     hunt = null; drawHunt();
     if (h) askMatch(h, true);
   });
@@ -2414,13 +2454,16 @@
     const r = await call('/api/live' + seatQuery() + '&game=chess', { cache: 'no-store' }).catch(() => null);
     const d = r && r.ok ? await r.json().catch(() => null) : null;
     $('liveNote').classList.toggle('off', !d);
-    if (!d) { $('liveNote').textContent = 'Chưa nối được máy chủ.'; $('liveList').replaceChildren(); liveKey = ''; return; }
+    if (!d) { $('liveNote').textContent = 'Chưa nối được máy chủ.'; $('liveList').replaceChildren(); liveKey = ''; seek = null; drawSeek(); return; }
     freshen(d.build);
     const key = JSON.stringify(d);
     if (key === liveKey) return;
     liveKey = key;
     const hidden = d.playing - d.games.length;
-    $('liveNote').textContent = `${Math.max(1, d.online)} người đang online, ${d.playing} ván đang đánh.`
+    seek = d.seek || null; // máy chủ còn chạy bản cũ thì chưa có
+    drawSeek();
+    const waits = seek ? seek[GAME].ranked + seek[GAME].casual : 0;
+    $('liveNote').textContent = `${Math.max(1, d.online)} người đang online, ${seek ? `${waits} người đang tìm trận, ` : ''}${d.playing} ván đang đánh.`
       + (hidden > 0 ? (d.games.length < 30 ? ` Có ${hidden} ván không cho người ngoài xem.` : ' Dưới đây là 30 ván nhiều người xem nhất.') : '');
     $('liveList').replaceChildren(...(d.games.length ? d.games.map(liveRow) : ['Chưa có ván nào để xem.']));
   }
