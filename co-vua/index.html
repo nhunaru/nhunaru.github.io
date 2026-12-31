@@ -14,14 +14,14 @@
 <link rel="canonical" href="https://nhunaru.github.io/co-vua/">
 <meta property="og:url" content="https://nhunaru.github.io/co-vua/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/sharevua.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "3cb72c7ffb54";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "55f7d0bea091";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Vua Online","alternateName":["Co Vua Online","Chơi cờ vua online"],"description":"Chơi cờ vua online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   /* Màu của trang đi theo kiểu bàn cờ đang chọn và nền sáng hay tối (data-mode ở thẻ html, đây là nền tối). l, d: ô sáng, ô tối. mv: ô vừa đi. go: nút chính. */
   :root {
     --l:#eff0dc; --d:#74a05f; --mv:rgba(255,222,60,.55);
     --bg:#22262b; --card:#2c3138; --deep:#1a1d21; --ink:#f1f3f5; --soft:#a9b1bb; --btn:#3a4048; --cur:#4a515b; --line:rgba(255,255,255,.1);
-    --go:#7cba5e; --goink:#12200b; --bad:#ff9d92; --good:#9be28f; --stop:#b8443c; --stopink:#fff; --on:#fff; --onink:#1a1d21; --zebra:rgba(0,0,0,.14);
+    --go:#7cba5e; --goink:#12200b; --bad:#ff9d92; --good:#9be28f; --stop:#b8443c; --stopink:#fff; --on:#fff; --onink:#1a1d21; --hair:transparent; --zebra:rgba(0,0,0,.14);
     --sh:0 2px 10px rgba(0,0,0,.25); color-scheme:dark;
     --g:28px; /* lề ngoài bàn cờ để ghi số hàng và chữ cột */
     --side:370px; /* cột nước đi bên phải */
@@ -30,7 +30,8 @@
   }
   :root.nocoord { --g:0px; } /* tắt chữ và số thì bàn cờ lấy luôn phần lề đó */
   .nocoord #names { display:none; }
-  /* Màu bàn cờ của từng kiểu, giống nhau ở nền sáng và nền tối */
+  /* Màu bàn cờ của từng kiểu, giống nhau ở nền sáng và nền tối. Dòng đầu là giá trị chung, để ô xem thử không lẫn với kiểu đang dùng. */
+  [data-kieu] { --mv:rgba(255,222,60,.55); --dot:rgba(20,25,20,.26); --pat:none; --ring:transparent; --brim:0 0 0 1px var(--hair); }
   [data-kieu=xanh-la] { --l:#eff0dc; --d:#74a05f; }
   [data-kieu=xanh-duong] { --l:#e6edf3; --d:#6f97bd; --go:#7fb2e2; --goink:#0c1c2b; }
   [data-kieu=nau] { --l:#f0dcbb; --d:#b58560; --go:#dba873; --goink:#281708; }
@@ -38,10 +39,29 @@
   [data-kieu=keo-ngot] { --l:#ffffb5; --d:#cbaacb; --mv:rgba(171,222,230,.88); --go:#cbaacb; --goink:#33253a; --bg:#29232c; --card:#352d39; --deep:#1f1a22; --btn:#463b4b; --cur:#5a4d61; }
   [data-kieu=san-ho] { --l:#fff3ec; --d:#ffc5bf; --mv:rgba(255,240,130,.8); --go:#ff968a; --goink:#40160f; --bg:#2b2321; --card:#382d2a; --deep:#201a18; --btn:#4a3b37; --cur:#604e49; }
   [data-kieu=bien-xanh] { --l:#eceae4; --d:#a2e1db; --mv:rgba(255,255,181,.85); --go:#55cbcd; --goink:#0f3536; --bg:#1f292a; --card:#283536; --deep:#172021; --btn:#35474a; --cur:#455c60; }
+  /* 9 kiểu mở theo hạng. pat: hoa văn trên ô đậm, brim: khung bàn cờ, ring: viền ô vừa đi (bàn rực màu thì viền là chính, không phủ đặc ô) */
+  [data-kieu=neon] { --l:#ffe1ee; --d:#86dfec; --mv:rgba(118,76,240,.2); --pat:url(../assets/oneon.svg); --brim:0 0 0 3px #f06aab, 0 2px 10px rgba(0,0,0,.2); --ring:#7a50ee;
+    --go:#ff8fc4; --goink:#1f151c; --bg:#2e252f; --card:#3f333f; --deep:#231d24; --btn:#5a4557; --cur:#72546c; }
+  [data-kieu=suong] { --l:#f1f8f7; --d:#a5d0cc; --mv:rgba(255,216,110,.62); --pat:url(../assets/osuong.svg); --brim:0 0 0 3px #5b9c96, 0 2px 10px rgba(0,0,0,.2);
+    --go:#7cc7bf; --goink:#121a1b; --bg:#212a2d; --card:#2d393d; --deep:#192023; --btn:#3b4f53; --cur:#476266; }
+  [data-kieu=oai] { --l:#fff4c9; --d:#c6b0de; --mv:rgba(150,218,186,.78); --pat:url(../assets/ooai.svg); --brim:0 0 0 3px #9574b8, 0 2px 10px rgba(0,0,0,.2);
+    --go:#c3a6e2; --goink:#19171f; --bg:#272631; --card:#363442; --deep:#1e1e25; --btn:#4a465b; --cur:#5c5571; }
+  [data-kieu=latte] { --l:#fbf0dc; --d:#c9a47f; --mv:rgba(255,206,92,.62); --pat:url(../assets/olatte.svg); --brim:0 0 0 3px #7c5333, 0 2px 10px rgba(0,0,0,.2);
+    --go:#e0b382; --goink:#1c1815; --bg:#292625; --card:#383433; --deep:#1f1e1e; --btn:#4e4742; --cur:#62574e; }
+  [data-kieu=dao] { --l:#ffe6d4; --d:#f3a08c; --mv:rgba(255,240,150,.42); --pat:url(../assets/odao.svg); --brim:0 0 0 3px #c4614a, 0 2px 10px rgba(0,0,0,.2); --ring:#b87800;
+    --go:#ff9f87; --goink:#1f1616; --bg:#2e2628; --card:#3e3436; --deep:#221e1f; --btn:#584747; --cur:#705755; }
+  [data-kieu=berry] { --l:#f1fbf7; --d:#8fd3bb; --mv:rgba(255,226,90,.36); --pat:url(../assets/oberry.svg); --brim:0 0 0 3px #4c9c80, 0 2px 10px rgba(0,0,0,.2); --ring:#a87d00;
+    --go:#e87ba3; --goink:#1d1318; --bg:#212b2c; --card:#2d3b3b; --deep:#192122; --btn:#3b5150; --cur:#476562; }
+  [data-kieu=bang] { --l:#e3f2fa; --d:#8299ad; --mv:rgba(255,226,110,.62); --pat:url(../assets/obang.svg); --brim:0 0 0 3px #48617a, 0 2px 10px rgba(0,0,0,.2);
+    --go:#9fd0ea; --goink:#151b20; --bg:#22282f; --card:#2f3740; --deep:#1a1f24; --btn:#3e4b58; --cur:#4c5d6d; }
+  [data-kieu=dem] { --l:#75678f; --d:#333a5c; --mv:rgba(255,186,92,.46); --pat:url(../assets/odem.svg); --brim:0 0 0 3px #8f7fd0, 0 2px 10px rgba(0,0,0,.2); --dot:rgba(255,255,255,.42);
+    --go:#8fe3d6; --goink:#141d1e; --bg:#262633; --card:#343545; --deep:#1d1e27; --btn:#474761; --cur:#585779; }
+  [data-kieu=matcha] { --l:#f9f2de; --d:#a6c088; --mv:rgba(255,214,90,.62); --pat:url(../assets/omatcha.svg); --brim:0 0 0 3px #64803f, 0 2px 10px rgba(0,0,0,.2);
+    --go:#b3d08f; --goink:#171b16; --bg:#252a27; --card:#323935; --deep:#1c201f; --btn:#454f46; --cur:#556254; }
   /* Nền sáng */
   :root[data-mode=light] {
     --bg:#eef0f3; --card:#fff; --deep:#e6e9ee; --ink:#22272e; --soft:#59626d; --btn:#dde2e8; --cur:#c9d1da; --line:rgba(25,35,50,.15);
-    --go:#6fb04f; --goink:#0f1c08; --bad:#a5342a; --good:#2b6e3c; --stop:#b8443c; --stopink:#fff; --on:#2f3a46; --onink:#fff; --zebra:rgba(0,0,0,.035);
+    --go:#6fb04f; --goink:#0f1c08; --bad:#a5342a; --good:#2b6e3c; --stop:#b8443c; --stopink:#fff; --on:#2f3a46; --onink:#fff; --hair:rgba(25,35,50,.18); --zebra:rgba(0,0,0,.035);
     --sh:0 2px 14px rgba(40,50,65,.12); color-scheme:light;
   }
   [data-mode=light] [data-kieu=xanh-duong] { --go:#6ea6dc; }
@@ -49,8 +69,17 @@
   [data-mode=light] [data-kieu=xam] { --go:#5b6673; --goink:#fff; }
   [data-mode=light] :is([data-kieu=keo-ngot], [data-kieu=san-ho], [data-kieu=bien-xanh]) { --line:rgba(60,40,60,.14); --stop:#ff968a; --stopink:#4a1a14; --sh:0 2px 14px rgba(60,40,60,.1); }
   [data-mode=light] [data-kieu=keo-ngot] { --bg:#f4eaf4; --card:#fffdfa; --deep:#ebdfeb; --ink:#46384a; --soft:#6e5b73; --btn:#abdee6; --cur:#f3b0c3; --on:#2a7884; }
-  [data-mode=light] [data-kieu=san-ho] { --bg:#fff1e9; --card:#fffdfb; --deep:#ffe6d9; --ink:#54362f; --soft:#8a5b50; --btn:#ffc5bf; --cur:#ffd8be; --on:#a83c2f; }
+  [data-mode=light] [data-kieu=san-ho] { --bg:#fff1e9; --card:#fffdfb; --deep:#ffe6d9; --ink:#54362f; --soft:#8a5b50; --btn:#ffc5bf; --cur:#ffd8be; --on:#a83c2f; --brim:0 0 0 2px #efb3ab; }
   [data-mode=light] [data-kieu=bien-xanh] { --bg:#e8f6f4; --card:#fffefc; --deep:#d9efec; --ink:#2d4748; --soft:#4f7071; --btn:#a2e1db; --cur:#ffdbcc; --on:#267778; }
+  [data-mode=light] [data-kieu=neon] { --go:#f774b2; --bg:#fcecf5; --card:#fffdfe; --deep:#fae2ef; --ink:#463042; --soft:#624b60; --btn:#f7cbe3; --cur:#f3b4d6; --on:#a42c74; }
+  [data-mode=light] [data-kieu=suong] { --go:#62b3aa; --bg:#e8f3f2; --card:#fcfefd; --deep:#dcedeb; --ink:#273a3d; --soft:#40575b; --btn:#c0dedb; --cur:#a3cfcb; --on:#1c5f57; }
+  [data-mode=light] [data-kieu=oai] { --go:#b492d8; --bg:#f2edf7; --card:#fdfdfe; --deep:#ebe3f3; --ink:#363146; --soft:#514c64; --btn:#dbcdea; --cur:#cab7e0; --on:#5f3c86; }
+  [data-mode=light] [data-kieu=latte] { --go:#cf9a63; --bg:#f5eee7; --card:#fefdfc; --deep:#efe4da; --ink:#3a322d; --soft:#564e49; --btn:#e3cfbd; --cur:#d6baa0; --on:#6b4226; }
+  [data-mode=light] [data-kieu=dao] { --go:#f28a70; --bg:#fbeeea; --card:#fffdfd; --deep:#f9e4df; --ink:#443232; --soft:#604e4e; --btn:#f4cfc6; --cur:#efbaac; --on:#96371f; }
+  [data-mode=light] [data-kieu=berry] { --go:#e06b97; --bg:#e8f4f0; --card:#fcfefd; --deep:#dcefe8; --ink:#273c3b; --soft:#405958; --btn:#c0e2d6; --cur:#a3d5c4; --on:#861a43; }
+  [data-mode=light] [data-kieu=bang] { --go:#7db6d6; --bg:#eaf0f5; --card:#fdfdfe; --deep:#dfe9f0; --ink:#2a3643; --soft:#445261; --btn:#c5d7e4; --cur:#acc5d9; --on:#153f68; }
+  [data-mode=light] [data-kieu=dem] { --go:#5cc4b6; --bg:#f0eefb; --card:#fdfdff; --deep:#e8e5f9; --ink:#33324b; --soft:#4e4e6a; --btn:#d6cff4; --cur:#c4baef; --on:#443a7a; }
+  [data-mode=light] [data-kieu=matcha] { --go:#8fb869; --bg:#eef3ea; --card:#fdfefd; --deep:#e5edde; --ink:#313a31; --soft:#4b574d; --btn:#d1dec4; --cur:#bccfaa; --on:#1f5233; }
 
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; color:var(--ink); background:var(--bg); font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display:flex; flex-direction:column; align-items:center; padding:10px 14px 28px; }
@@ -80,9 +109,9 @@
   .home { width:100%; max-width:1080px; margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
   .hero { padding:18px 20px 20px; display:grid; gap:14px; align-self:stretch; align-content:start; }
   .hero p { margin:0; font-size:19px; line-height:1.4; text-wrap:balance; }
-  .mini { position:relative; width:100%; aspect-ratio:1; border-radius:5px; overflow:hidden; background:conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0) 0 0 / 25% 25%; }
+  .mini { position:relative; width:100%; aspect-ratio:1; border-radius:5px; overflow:hidden; background:var(--pat, none) 0 0 / 25% 25%, conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0) 0 0 / 25% 25%; }
   .mini > * { position:absolute; width:12.5%; height:12.5%; }
-  .mini i { background:var(--mv); }
+  .mini i { background:var(--mv); box-shadow:inset 0 0 0 2px var(--ring); }
   .create { padding:18px 20px 22px; }
   fieldset { border:0; margin:16px 0 0; padding:0; min-width:0; }
   legend { padding:0; margin-bottom:8px; font-size:14px; color:var(--soft); }
@@ -160,22 +189,22 @@
   .pl .clock.low { color:#fff; background:#c0392b; }
 
   .boardwrap { grid-area:board; position:relative; z-index:1; width:var(--b); height:var(--b); margin:0 0 var(--g) var(--g); user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; cursor:pointer; }
-  #board { position:absolute; inset:0; border-radius:4px; overflow:hidden; background:conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0) 0 0 / 25% 25%; }
+  #board { position:absolute; inset:0; border-radius:4px; overflow:hidden; background:var(--pat, none) 0 0 / 25% 25%, conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0) 0 0 / 25% 25%; }
   #marks > *, #hints > *, #names > * { position:absolute; width:12.5%; height:12.5%; pointer-events:none; }
   #pieces img { position:absolute; width:12.5%; height:12.5%; -webkit-user-drag:none; }
   #pieces img.mine { cursor:grab; touch-action:none; }
   #pieces img.drag { z-index:9; cursor:grabbing; transform:scale(1.12); filter:drop-shadow(0 6px 5px rgba(0,0,0,.3)); }
-  [data-mode=light] :is(#board, .mini) { box-shadow:0 0 0 1px rgba(25,35,50,.18); }
-  [data-mode=light] [data-kieu=san-ho] :is(#board, .mini) { box-shadow:0 0 0 2px #efb3ab; } /* ô sáng gần trùng màu nền trang nên cần viền */
+  #board, .mini { box-shadow:var(--brim); }
   .mv, .sel { background:var(--mv); }
-  .sel { box-shadow:inset 0 0 0 calc(var(--b) * .005) rgba(20,25,20,.28); }
+  .mv { box-shadow:inset 0 0 0 calc(var(--b) * .005) var(--ring); }
+  .sel { box-shadow:inset 0 0 0 calc(var(--b) * .005) var(--dot); }
   .hint { background:rgba(74,144,226,.55); }
   .pre { background:rgba(222,62,52,.68); } /* nước đặt trước */
   .chk { background:radial-gradient(circle, rgba(226,40,28,.95) 18%, rgba(226,40,28,.65) 48%, rgba(226,40,28,0) 72%); animation:chk 1s ease-in-out 3; }
   @keyframes chk { 50% { opacity:.45; } }
-  .dot::after { content:""; position:absolute; inset:34%; border-radius:50%; background:rgba(20,25,20,.24); }
-  .over { background:rgba(20,25,20,.1); box-shadow:inset 0 0 0 calc(var(--b) * .008) rgba(20,25,20,.5); } /* ô sẽ thả quân xuống */
-  .cap { border-radius:50%; border:calc(var(--b) * .0105) solid rgba(20,25,20,.24); }
+  .dot::after { content:""; position:absolute; inset:34%; border-radius:50%; background:var(--dot); }
+  .over { background:var(--dot); box-shadow:inset 0 0 0 calc(var(--b) * .008) var(--dot); } /* ô sẽ thả quân xuống */
+  .cap { border-radius:50%; border:calc(var(--b) * .0105) solid var(--dot); }
   /* Số hàng nằm ngoài mép trái, chữ cột nằm ngoài mép dưới */
   #names > * { display:flex; align-items:center; justify-content:center; font-size:20px; line-height:1; font-weight:700; color:var(--ink); }
   #names .r { width:var(--g); left:calc(-1 * var(--g)); } #names .f { height:var(--g); top:100%; }
@@ -228,7 +257,7 @@
   #moveList button[aria-current=true] { background:var(--cur); }
   #moveList img { width:20px; height:20px; }
   /* Quân đen trên nền tối thì làm sáng lên cho dễ thấy */
-  [data-mode=dark] :is(#moveList, .eat, .duo, .ava) img:is([src*='vuacob'], [src*='vuakeob'], [src*='vuasanb'], [src*='vuabienb']) { filter:brightness(1.75); }
+  [data-mode=dark] :is(#moveList, .eat, .duo, .ava) img:is([src*='bk.svg'], [src*='bq.svg'], [src*='bb.svg'], [src*='bn.svg'], [src*='br.svg'], [src*='bp.svg']):not([src*='vuadem']) { filter:brightness(1.75); }
   .note { margin:8px 0 0; font-size:14px; line-height:1.45; color:var(--soft); }
   #moveList .note, #chatList .note { margin:6px 16px; }
   #chatList { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:4px 16px; }
@@ -278,9 +307,22 @@
   dialog::backdrop { background:rgba(10,12,14,.65); }
   dialog h3 { margin:20px 0 0; font-size:16px; }
   #skinBox { width:min(560px, calc(100vw - 28px)); }
-  #skinGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(116px, 1fr)); gap:14px 12px; margin-top:14px; }
-  #skinGrid button { padding:0; border:0; border-radius:6px; background:none; color:var(--soft); font:inherit; font-size:15px; cursor:pointer; }
-  #skinGrid .cell { position:relative; display:block; margin-bottom:6px; aspect-ratio:1; border-radius:6px; overflow:hidden; background:conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0); }
+  #skinView { width:min(100%, 280px); margin:14px auto 0; }
+  #skinNote { min-height:2.9em; margin:12px 0 6px; font-size:15px; line-height:1.45; }
+  #skinBox .tabs { grid-template-columns:1fr 1fr; }
+  #skinGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(86px, 1fr)); align-items:start; gap:14px 12px; margin-top:16px; }
+  #skinGrid em { display:block; margin-top:2px; font-style:normal; font-size:13px; line-height:1.3; color:var(--bad); }
+  #skinGrid .locked .cell { opacity:.62; }
+  #skinGrid .trying .cell { opacity:1; box-shadow:0 0 0 3px var(--soft); }
+  #skinGrid .cell.one img { left:12%; top:12%; width:76%; height:76%; }
+  #endSkin { display:flex; align-items:center; gap:12px; margin:10px 0; padding:10px 12px; border-radius:6px; background:var(--deep); text-align:left; }
+  #endSkin.hidden { display:none; }
+  #endSkin .cell { position:relative; flex:none; width:64px; height:64px; border-radius:6px; overflow:hidden; background:var(--pat, none) center / 100%, conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0); }
+  #endSkin .cell img { position:absolute; width:50%; height:50%; }
+  #endSkin p { font-size:15px; line-height:1.35; }
+  #endSkin .btn { margin-top:7px; padding:8px 14px; font-size:14px; }
+  #skinGrid button { padding:0; border:0; border-radius:6px; background:none; color:var(--soft); font:inherit; font-size:14px; line-height:1.3; cursor:pointer; }
+  #skinGrid .cell { position:relative; display:block; margin-bottom:6px; aspect-ratio:1; border-radius:6px; overflow:hidden; background:var(--pat, none) center / 100%, conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0); }
   #skinGrid img { position:absolute; width:50%; height:50%; }
   #skinGrid button[aria-pressed=true] { color:var(--ink); font-weight:700; }
   #skinGrid button[aria-pressed=true] .cell { box-shadow:0 0 0 3px var(--card), 0 0 0 6px var(--go); }
@@ -418,12 +460,12 @@
 </head>
 <body>
 <script>document.body.dataset.kieu = localStorage.getItem('cv_kieu') || 'xanh-la'; document.documentElement.classList.toggle('nocoord', localStorage.getItem('cv_coord') === 'off');
-document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo-ngot|san-ho|bien-xanh/.test(document.body.dataset.kieu) ? 'light' : 'dark');</script>
+document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/^(xanh-la|xanh-duong|nau|xam|dem)$/.test(document.body.dataset.kieu) ? 'dark' : 'light');</script>
 
 <header>
   <h1><a href="./">Cờ Vua Online</a></h1>
   <nav><a id="otherGame" class="btn ghost hidden" href="../">Sang cờ tướng</a>
-  <button id="skinBtn2" class="btn ghost hidden" type="button">Kiểu bàn cờ</button>
+  <button id="skinBtn2" class="btn ghost hidden" type="button">Bộ cờ</button>
   <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button>
   <button id="muteBtn" class="btn ghost hidden" type="button"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="yes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></nav>
   <button id="modeBtn" class="btn ghost" type="button"><svg viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></g><path class="moon" d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
@@ -641,6 +683,7 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
       <div id="endPic"></div>
       <p id="taunt" class="hidden">“Còn non lắm bạn ơi”</p>
       <div id="endRank" class="rank hidden"></div>
+      <div id="endSkin" class="hidden"><span class="cell"></span><div><p></p><button class="btn" type="button">Dùng ngay</button></div></div>
       <p id="againNote"></p>
       <div class="row">
         <button class="btn" id="againBtn" type="button">Ván mới</button>
@@ -685,7 +728,7 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
         <button class="btn ghost" id="shareBtn" type="button">Sao chép link mời</button>
         <button class="btn ghost hidden" id="restBtn" type="button">Xin tạm dừng</button>
         <button class="btn ghost hidden" id="saveBtn2" type="button">Lưu phòng</button>
-        <button class="btn ghost" id="skinBtn" type="button">Đổi kiểu bàn cờ</button>
+        <button class="btn ghost" id="skinBtn" type="button">Đổi bàn cờ, quân cờ</button>
       </div>
       <div class="prefs">
         <label for="vol">Âm lượng</label>
@@ -778,16 +821,26 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
   <div id="tiers"></div>
   <h3>Cách tính điểm</h3>
   <p>Cùng hạng: thắng cộng 20, thua trừ 20. Hai người cứ lệch một hạng thì thay đổi 5 điểm: người hạng cao thắng được cộng ít hơn, thua bị trừ nhiều hơn; người hạng thấp thì ngược lại. Mỗi ván cộng hoặc trừ ít nhất 5, nhiều nhất 35.</p>
+  <p>Mỗi lần lên hạng mới, bạn mở thêm một bộ bàn cờ và quân cờ. Rớt hạng vẫn giữ bộ đã mở.</p>
   <p>Đủ 100 điểm thì lên hạng, điểm dư được giữ lại. Bị trừ quá 0 điểm thì rớt xuống hạng dưới. Tập Sự 0 điểm thì không bị trừ nữa.</p>
   <p id="botRule"></p>
   <p>Hòa thì hai người cùng hạng giữ nguyên điểm. Lệch hạng thì người hạng thấp được cộng, người hạng cao bị trừ, mỗi hạng 5 điểm, nhiều nhất 15.</p>
   <div class="row"><button class="btn" id="rankClose" type="button">Đóng</button></div>
 </dialog>
 
-<dialog id="skinBox" class="panel" aria-label="Kiểu bàn cờ">
-  <h2>Kiểu bàn cờ</h2>
+<dialog id="skinBox" class="panel" aria-label="Bàn cờ và quân cờ">
+  <h2>Bàn cờ và quân cờ</h2>
+  <div id="skinView" class="mini"></div>
+  <p id="skinNote" role="status"></p>
+  <div class="tabs">
+    <button type="button" id="skB" aria-pressed="true">Bàn cờ</button>
+    <button type="button" id="skP" aria-pressed="false">Quân cờ</button>
+  </div>
   <div id="skinGrid"></div>
-  <div class="row"><button class="btn" id="skinClose" type="button">Đóng</button></div>
+  <div class="row">
+    <button class="btn" id="skinClose" type="button">Đóng</button>
+    <button class="btn ghost" id="skinPair" type="button">Dùng cả bộ</button>
+  </div>
 </dialog>
 
 <div class="toast" id="toast"></div>
@@ -1321,7 +1374,7 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
   let listKey = '';
   function renderMoves() {
     const h = history(), box = $('moveList'), n = shown().n, make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-    const key = kieu + h.key;
+    const key = quan + h.key;
     if (listKey !== key) {
       listKey = key;
       const rows = [];
@@ -1475,41 +1528,53 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
   drawSound();
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, wakeAudio);
 
-  // 7 kiểu bàn cờ: tên và bộ quân đi kèm. Màu nằm ở đầu phần style. Mỗi người chọn cho máy mình.
+  // Bàn cờ: tên, bộ quân cùng bộ, hạng cần đạt (0 = ai cũng dùng được, 1 = Nghiệp Dư... 9 = Vua Cờ). Màu nằm ở đầu phần style.
   const KIEU = {
-    'xanh-la': ['Xanh lá', 'co'], 'xanh-duong': ['Xanh dương', 'co'], nau: ['Nâu', 'co'], xam: ['Xám', 'co'],
-    'keo-ngot': ['Kẹo ngọt', 'keo'], 'san-ho': ['San hô', 'san'], 'bien-xanh': ['Biển xanh', 'bien']
+    'xanh-la': ['Xanh lá', 'co', 0], 'xanh-duong': ['Xanh dương', 'co', 0], nau: ['Nâu', 'co', 0], xam: ['Xám', 'co', 0],
+    'keo-ngot': ['Kẹo ngọt', 'keo', 0], 'san-ho': ['San hô', 'san', 0], 'bien-xanh': ['Biển xanh', 'bien', 0],
+    neon: ['Kẹo bông neon', 'neon', 1], suong: ['Biển sương mù', 'suong', 2], oai: ['Oải hương và bơ', 'oai', 3],
+    latte: ['Bánh quy và latte', 'latte', 4], dao: ['San hô ấm', 'dao', 5], berry: ['Bạc hà và berry', 'berry', 6],
+    bang: ['Băng tuyết', 'bang', 7], dem: ['Đêm pastel', 'dem', 8], matcha: ['Matcha và kem sữa', 'matcha', 9]
   };
+  // Quân cờ: tên, hạng cần đạt. Hình là assets/vua<mã><w|b><quân>.svg, 9 bộ mở theo hạng vẽ bằng blender/quan-co-vua.js.
+  const QUAN = {
+    co: ['Trắng và đen', 0], keo: ['Kẹo hồng', 0], san: ['Đỏ san hô', 0], bien: ['Xanh biển', 0],
+    neon: ['Hồng và xanh neon', 1], suong: ['Ngọc và kem trắng', 2], oai: ['Mận tím và kem ngà', 3], latte: ['Espresso và vàng kem', 4],
+    dao: ['Gạch nung và băng nhạt', 5], berry: ['Berry và chanh', 6], bang: ['Biển sâu và tuyết', 7], dem: ['Ngọc và hồng đào', 8], matcha: ['Lá rừng và kem vàng', 9]
+  };
+  // Mỗi người chọn cho máy mình. Chưa chọn riêng quân thì đi theo bàn.
   let kieu = Object.hasOwn(KIEU, localStorage.getItem('cv_kieu') || '') ? localStorage.getItem('cv_kieu') : 'xanh-la';
-  const setSrc = (id, p) => `../assets/vua${KIEU[id][1]}${p}.svg?v=1`;
-  const pieceSrc = p => setSrc(kieu, p);
+  let quan = Object.hasOwn(QUAN, localStorage.getItem('cv_quan') || '') ? localStorage.getItem('cv_quan') : KIEU[kieu][1];
+  const setSrc = (set, p) => `../assets/vua${set}${p}.svg?v=1`;
+  const pieceSrc = p => setSrc(quan, p);
   // Bàn cờ nhỏ ở sảnh, một thế trong khai cuộc Ý.
-  function drawMini() {
-    const rows = ['r.bqk..r', 'pppp.ppp', '..n..n..', '..b.p...', '..B.P...', '..PP.N..', 'PP...PPP', 'RNBQ.RK.'], box = $('mini'), put = (tag, x, y) => {
+  function drawMini(box = $('mini'), set = quan) {
+    const rows = ['r.bqk..r', 'pppp.ppp', '..n..n..', '..b.p...', '..B.P...', '..PP.N..', 'PP...PPP', 'RNBQ.RK.'], put = (tag, x, y) => {
       const e = document.createElement(tag); e.style.left = px(x); e.style.top = px(y); return e;
     };
     box.replaceChildren(put('i', 3, 6), put('i', 3, 5), ...rows.flatMap((r, y) => [...r].flatMap((c, x) => {
       if (c === '.') return [];
-      const im = put('img', x, y); im.alt = ''; im.src = pieceSrc((V.isWhite(c) ? 'w' : 'b') + c.toLowerCase());
+      const im = put('img', x, y); im.alt = ''; im.src = setSrc(set, (V.isWhite(c) ? 'w' : 'b') + c.toLowerCase());
       return [im];
     })));
-    for (const im of document.querySelectorAll('img[data-p]')) im.src = pieceSrc(im.dataset.p);
   }
-  // Chưa chọn nền thì ba kiểu màu kẹo dùng nền sáng, bốn kiểu cơ bản dùng nền tối.
-  const ownMode = () => (['keo-ngot', 'san-ho', 'bien-xanh'].includes(kieu) ? 'light' : 'dark');
+  // Chưa chọn nền thì bốn kiểu cơ bản và Đêm pastel dùng nền tối, các kiểu màu nhạt dùng nền sáng.
+  const ownMode = () => (['xanh-la', 'xanh-duong', 'nau', 'xam', 'dem'].includes(kieu) ? 'dark' : 'light');
   $('modeBtn').addEventListener('click', flipMode);
   addEventListener('storage', e => { if (e.key === 'xq_mode') drawMode(); }); // đổi ở thẻ khác thì thẻ này đổi theo
-  function useSkin(id) {
-    kieu = id;
-    localStorage.setItem('cv_kieu', id);
-    document.body.dataset.kieu = id;
+  function useSkin(board, set) {
+    kieu = board; quan = set;
+    localStorage.setItem('cv_kieu', board);
+    localStorage.setItem('cv_quan', set);
+    document.body.dataset.kieu = board;
     drawMode();
     drawMini();
+    for (const im of document.querySelectorAll('img[data-p]')) im.src = pieceSrc(im.dataset.p);
     for (const el of sprites.values()) el.remove();
     sprites.clear();
     if (S) render();
   }
-  useSkin(kieu);
+  useSkin(kieu, quan);
 
   // So với trạng thái trước để báo chiếu, kết quả ván và trả lời của đối thủ đúng một lần.
   const SIDE = { red: 'Trắng', black: 'Đen' };
@@ -1551,7 +1616,8 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
         const gain = S.result.rank, side = me || w || 'red', mineGain = gain && gain[side];
         show('endRank', !!mineGain);
         if (mineGain) drawRank($('endRank'), mineGain.to, mineGain);
-        if (me && mineGain && mine) { mine.points = mineGain.to; mine.best = Math.max(mine.best || 0, mineGain.to); }
+        show('endSkin', false);
+        if (me && mineGain) showPrize(mineGain);
         closePromo();
         show('endBox', true);
       } else if (prev && me && S.rematch[foeOf(me)] && !prev.rematch[foeOf(me)] && !S.rematch[me]) {
@@ -1952,7 +2018,7 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
       shownSeq = seq;
       offset = s.serverNow - Date.now();
 
-      const boardKey = [s.version, s.status, s.you, s.redTurn, s.board, s.round, selected, targets.join(','), past, flip(), kieu].join('|');
+      const boardKey = [s.version, s.status, s.you, s.redTurn, s.board, s.round, selected, targets.join(','), past, flip(), kieu, quan].join('|');
       const key = [s.version, s.status, s.you, s.seats.red, s.seats.black, s.redTurn, s.paused, s.board, s.undo && s.undo.by, s.draw && s.draw.by, s.canUndo, s.round, s.saved, s.watchers, JSON.stringify([s.players, s.rematch, s.bot, s.rest, s.restAsk, s.status === 'over' && s.here])].join('|');
       const prev = S;
       S = s; me = s.you;
@@ -1968,7 +2034,7 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
       }
       // Đang xem lại mà có người đi lại, hết ván hoặc sang ván mới thì về thế cờ hiện tại.
       if (prev && (prev.round !== s.round || prev.status !== s.status || s.moves.length < prev.moves.length || past >= s.moves.length)) past = null;
-      const finalBoardKey = [s.version, s.status, s.you, s.redTurn, s.board, s.round, selected, targets.join(','), past, flip(), kieu].join('|');
+      const finalBoardKey = [s.version, s.status, s.you, s.redTurn, s.board, s.round, selected, targets.join(','), past, flip(), kieu, quan].join('|');
       if (finalBoardKey !== lastBoardKey || boardKey !== lastBoardKey) {
         lastBoardKey = finalBoardKey; lastKey = key;
         render(); announce(prev);
@@ -2221,21 +2287,80 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
 
   let mine = null; // hồ sơ của mình, dùng ở sảnh
 
-  function drawSkins() {
-    $('skinGrid').replaceChildren(...Object.entries(KIEU).map(([id, [name]]) => {
-      const b = document.createElement('button'), cell = document.createElement('span');
-      b.type = 'button'; b.setAttribute('aria-pressed', id === kieu);
-      cell.className = 'cell'; cell.dataset.kieu = id;
-      cell.append(...[['bq', 0, 0], ['wn', 1, 0], ['wk', 0, 1], ['bp', 1, 1]].map(([p, x, y]) => {
-        const im = new Image(); im.src = setSrc(id, p); im.alt = ''; im.style.left = x * 50 + '%'; im.style.top = y * 50 + '%';
-        return im;
-      }));
-      b.append(cell, name);
-      b.addEventListener('click', () => { useSkin(id); drawMe(); drawSkins(); });
-      return b;
+  // Chọn bàn cờ và quân cờ. Bộ mở theo hạng cao nhất từng đạt, chỉ đổi cách hiện trên máy này nên không cần hỏi máy chủ.
+  const bestRank = () => (mine ? R.rankOf(Math.max(mine.best || 0, mine.points)) : 0);
+  const tierOf = (tab, id) => (tab === 'board' ? KIEU[id][2] : QUAN[id][1]);
+  const unlocked = (tab, id) => tierOf(tab, id) <= bestRank();
+  // Đăng xuất hoặc đổi hồ sơ thì bộ chưa mở quay về bộ đầu tiên.
+  function checkSkin() {
+    const b = unlocked('board', kieu), q = unlocked('set', quan);
+    if (!b || !q) useSkin(b ? kieu : 'xanh-la', q ? quan : 'co');
+    if ($('skinBox').open) drawSkins();
+  }
+  // Bốn ô nhỏ có bốn quân, đủ để thấy màu ô và màu hai bên.
+  function fillCell(cell, board, set) {
+    cell.dataset.kieu = board;
+    cell.replaceChildren(...[['bq', 0, 0], ['wn', 1, 0], ['wk', 0, 1], ['bp', 1, 1]].map(([p, x, y]) => {
+      const im = new Image(); im.src = setSrc(set, p); im.alt = ''; im.style.left = x * 50 + '%'; im.style.top = y * 50 + '%';
+      return im;
     }));
   }
-  for (const id of ['skinBtn', 'skinBtn2']) $(id).addEventListener('click', () => { drawSkins(); $('skinBox').showModal(); });
+  let trying = { board: kieu, set: quan }, skinTab = 'board';
+  const applySkin = () => { useSkin(unlocked('board', trying.board) ? trying.board : kieu, unlocked('set', trying.set) ? trying.set : quan); if (!S) drawMe(); };
+  function drawSkins() {
+    const all = skinTab === 'board' ? KIEU : QUAN, now = skinTab === 'board' ? kieu : quan, id = trying[skinTab], free = unlocked(skinTab, id);
+    $('skinView').dataset.kieu = trying.board;
+    drawMini($('skinView'), trying.set);
+    $('skB').setAttribute('aria-pressed', skinTab === 'board'); $('skP').setAttribute('aria-pressed', skinTab === 'set');
+    $('skinGrid').replaceChildren(...Object.entries(all).map(([k, [name]]) => {
+      const b = document.createElement('button'), cell = document.createElement('span'), open = unlocked(skinTab, k);
+      b.type = 'button'; b.setAttribute('aria-pressed', k === now);
+      b.className = (open ? '' : 'locked') + (k === id && k !== now ? ' trying' : '');
+      cell.className = 'cell';
+      if (skinTab === 'board') fillCell(cell, k, KIEU[k][1]); else fillCell(cell, trying.board, k);
+      b.append(cell, name);
+      if (!open) b.append(Object.assign(document.createElement('em'), { textContent: 'Hạng ' + V.RANKS[tierOf(skinTab, k)][0] }));
+      b.addEventListener('click', () => {
+        trying[skinTab] = k;
+        if (open) applySkin();
+        drawSkins();
+        $('skinBox').scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      return b;
+    }));
+    const tier = tierOf(skinTab, id), name = (skinTab === 'board' ? 'Bàn ' : 'Quân ') + all[id][0];
+    $('skinNote').textContent = free ? `Đang dùng: ${name}.`
+      : `${name} mở khi đạt hạng ${V.RANKS[tier][0]} (đủ ${tier * 100} điểm xếp hạng cờ vua). ${mine ? `Bạn đang có ${mine.points} điểm.` : 'Hãy đăng nhập hồ sơ để tích điểm.'} Bạn xem thử được ở trên.`;
+    $('skinPair').textContent = free ? 'Dùng cả bộ' : 'Xem thử cả bộ';
+    show('skinPair', KIEU[trying.board][1] !== trying.set);
+  }
+  for (const id of ['skinBtn', 'skinBtn2']) $(id).addEventListener('click', () => {
+    trying = { board: kieu, set: quan }; skinTab = 'board';
+    drawSkins();
+    $('skinBox').showModal();
+    $('skinBox').scrollTop = 0;
+  });
+  $('skB').addEventListener('click', () => { skinTab = 'board'; drawSkins(); });
+  $('skP').addEventListener('click', () => { skinTab = 'set'; drawSkins(); });
+  // Ghép cho đủ bộ theo món đang xem: đang chọn bàn thì lấy quân cùng bộ, đang chọn quân thì lấy bàn cùng bộ.
+  $('skinPair').addEventListener('click', () => {
+    if (skinTab === 'board') trying.set = KIEU[trying.board][1];
+    else trying.board = Object.keys(KIEU).find(k => KIEU[k][1] === trying.set);
+    applySkin();
+    drawSkins();
+  });
+  // Hết ván mà lên hạng mới cao nhất từ trước tới nay thì khoe bộ vừa mở.
+  function showPrize(gain) {
+    const was = mine ? bestRank() : R.rankOf(gain.from), now = R.rankOf(gain.to);
+    if (mine) { mine.points = gain.to; mine.best = Math.max(mine.best || 0, gain.to); }
+    const id = now > was ? Object.keys(KIEU).find(k => KIEU[k][2] === now) : null, box = $('endSkin');
+    show('endSkin', !!id);
+    if (!id) return;
+    const set = KIEU[id][1];
+    fillCell(box.querySelector('.cell'), id, set);
+    box.querySelector('p').textContent = `Bộ mới: bàn ${KIEU[id][0]}, quân ${QUAN[set][0]}`;
+    box.querySelector('button').onclick = () => { useSkin(id, set); show('endSkin', false); toast('Đã đổi sang bộ mới'); };
+  }
   $('skinClose').addEventListener('click', () => $('skinBox').close());
   $('skinBox').addEventListener('click', e => { if (e.target === $('skinBox')) $('skinBox').close(); });
   // Lịch sử đấu chỉ tải khi có người mở hồ sơ ra xem.
@@ -2293,10 +2418,11 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
     face($('meAva'), mine, mine ? badge(R.rankOf(mine.points)) : pieceSrc('wk'));
   }
   async function loadMe() {
-    if (!myKey()) return drawMe();
+    if (!myKey()) { checkSkin(); return drawMe(); }
     const r = await call('/api/profile?game=chess&token=' + encodeURIComponent(myKey()), { cache: 'no-store' }).catch(() => null);
     if (r && r.status === 403) localStorage.removeItem('xq_me');
     if (r && r.ok) mine = (await r.json()).player;
+    if (r && (r.ok || r.status === 403)) checkSkin(); // mất mạng thì chưa biết hạng, cứ giữ bộ đang dùng
     drawMe();
     if (!r && !mine) { $('meName').textContent = 'Chưa nối được máy chủ'; $('meSub').textContent = 'Hồ sơ của bạn vẫn còn, sẽ hiện lại khi có mạng'; }
   }
@@ -2389,7 +2515,7 @@ document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo
   $('profBox').addEventListener('click', e => { if (e.target === $('profBox')) $('profBox').close(); });
   $('profOut').addEventListener('click', () => {
     localStorage.removeItem('xq_me');
-    mine = null; drawMe();
+    mine = null; checkSkin(); drawMe();
     $('profBox').close();
   });
   $('profForm').addEventListener('submit', async e => {
