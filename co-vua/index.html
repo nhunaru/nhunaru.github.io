@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/co-vua/">
 <meta property="og:url" content="https://nhunaru.github.io/co-vua/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/sharevua.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "527ddb867060";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "911e80808b03";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Vua Online","alternateName":["Co Vua Online","Chơi cờ vua online"],"description":"Chơi cờ vua online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   /* Màu của trang đi theo kiểu bàn cờ đang chọn. l, d: ô sáng, ô tối. mv: ô vừa đi. go: nút chính. */
@@ -23,8 +23,12 @@
     --go:#7cba5e; --goink:#12200b; --bad:#ff9d92; --good:#9be28f; --stop:#b8443c; --stopink:#fff; --on:#fff; --onink:#1a1d21; --zebra:rgba(0,0,0,.14);
     --sh:0 2px 10px rgba(0,0,0,.25); color-scheme:dark;
     --g:28px; /* lề ngoài bàn cờ để ghi số hàng và chữ cột */
-    --b:max(290px, min(calc(100vh - 196px - var(--g)), calc(100vw - 424px - var(--g)), 900px)); /* cạnh bàn cờ trong ván */
+    --side:370px; /* cột nước đi bên phải */
+    --v:196px; /* chiều cao dành cho đầu trang và hai ô tên */
+    --b:max(290px, min(calc(100vh - var(--v) - var(--g)), calc(100vw - var(--side) - 54px - var(--g)), 900px)); /* cạnh bàn cờ trong ván */
   }
+  :root.nocoord { --g:0px; } /* tắt chữ và số thì bàn cờ lấy luôn phần lề đó */
+  .nocoord #names { display:none; }
   [data-kieu=xanh-la] { --l:#eff0dc; --d:#74a05f; }
   [data-kieu=xanh-duong] { --l:#e6edf3; --d:#6f97bd; --go:#7fb2e2; --goink:#0c1c2b; }
   [data-kieu=nau] { --l:#f0dcbb; --d:#b58560; --go:#dba873; --goink:#281708; }
@@ -39,8 +43,13 @@
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; color:var(--ink); background:var(--bg); font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display:flex; flex-direction:column; align-items:center; padding:10px 14px 28px; }
   header { width:100%; max-width:1080px; min-height:44px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
-  body:has(#game:not(.hidden)) header { max-width:calc(var(--b) + var(--g) + 370px); }
-  header nav { display:flex; flex-wrap:wrap; gap:8px; }
+  body:has(#game:not(.hidden)) header { max-width:calc(var(--b) + var(--g) + var(--side)); }
+  header nav { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }
+  #muteBtn { display:flex; align-items:center; min-height:42px; padding:0 12px; }
+  #muteBtn.hidden { display:none; }
+  #muteBtn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #muteBtn .no, #muteBtn[aria-pressed=true] .yes { display:none; }
+  #muteBtn[aria-pressed=true] { color:var(--bad); } #muteBtn[aria-pressed=true] .no { display:inline; }
   h1 { margin:0; font-size:23px; line-height:1.1; }
   h1 a { color:var(--ink); text-decoration:none; }
   h2 { margin:0; font-size:18px; }
@@ -114,7 +123,7 @@
   /* Màn hình ván cờ: người chơi ở trên và dưới bàn, khung nước đi bên phải */
   .game {
     width:100%; margin-top:6px; display:grid; gap:7px 0; justify-content:center;
-    grid-template-columns:auto calc(var(--b) + var(--g)) 370px; grid-template-rows:auto auto auto;
+    grid-template-columns:auto calc(var(--b) + var(--g)) var(--side); grid-template-rows:auto auto auto;
     grid-template-areas:". top info" "eval board info" ". bottom info";
   }
   .pl { position:relative; display:flex; align-items:center; gap:10px; min-height:52px; }
@@ -148,8 +157,10 @@
   .sel { box-shadow:inset 0 0 0 calc(var(--b) * .005) rgba(20,25,20,.28); }
   .hint { background:rgba(74,144,226,.55); }
   .pre { background:rgba(222,62,52,.68); } /* nước đặt trước */
-  .chk { background:radial-gradient(circle, rgba(226,40,28,.95) 18%, rgba(226,40,28,.65) 48%, rgba(226,40,28,0) 72%); }
+  .chk { background:radial-gradient(circle, rgba(226,40,28,.95) 18%, rgba(226,40,28,.65) 48%, rgba(226,40,28,0) 72%); animation:chk 1s ease-in-out 3; }
+  @keyframes chk { 50% { opacity:.45; } }
   .dot::after { content:""; position:absolute; inset:34%; border-radius:50%; background:rgba(20,25,20,.24); }
+  .over { background:rgba(20,25,20,.1); box-shadow:inset 0 0 0 calc(var(--b) * .008) rgba(20,25,20,.5); } /* ô sẽ thả quân xuống */
   .cap { border-radius:50%; border:calc(var(--b) * .0105) solid rgba(20,25,20,.24); }
   /* Số hàng nằm ngoài mép trái, chữ cột nằm ngoài mép dưới */
   #names > * { display:flex; align-items:center; justify-content:center; font-size:20px; line-height:1; font-weight:700; color:var(--ink); }
@@ -182,7 +193,7 @@
   #endPic img.lose { width:92px; height:92px; margin:0 0 6px 8px; transform:rotate(82deg); transform-origin:50% 62%; }
   #taunt { margin:4px 0 8px; font-style:italic; font-size:21px; font-weight:600; }
   .pastNote { position:absolute; left:50%; top:8px; transform:translateX(-50%); z-index:15; padding:7px 14px; border:0; border-radius:16px; white-space:nowrap; cursor:pointer; font:inherit; font-size:14px; font-weight:700; color:#fff; background:rgba(28,32,37,.9); }
-  @media (prefers-reduced-motion: reduce) { .flash { animation:none; } .fly { animation-name:none; } #evalBar i { transition:none; } }
+  @media (prefers-reduced-motion: reduce) { .flash, .chk { animation:none; } .fly { animation-name:none; } #evalBar i { transition:none; } }
 
   .info { grid-area:info; margin-left:20px; display:flex; flex-direction:column; padding:16px; min-width:0; }
   .info h2 { overflow-wrap:anywhere; }
@@ -198,7 +209,7 @@
   #moveList > div { display:grid; grid-template-columns:44px 1fr 1fr; align-items:center; padding:2px 12px 2px 0; }
   #moveList > div:nth-child(even) { background:var(--zebra); }
   #moveList i { font-style:normal; font-size:14px; text-align:right; padding-right:12px; color:var(--soft); font-variant-numeric:tabular-nums; }
-  #moveList button { display:flex; align-items:center; gap:3px; justify-self:start; min-height:30px; padding:3px 8px; border:0; border-radius:4px; background:none; color:var(--ink); font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
+  #moveList button { display:flex; align-items:center; gap:3px; justify-self:start; min-height:30px; padding:3px 8px; border:0; border-radius:4px; background:none; color:var(--ink); font:inherit; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; cursor:pointer; }
   #moveList button:hover { background:var(--btn); }
   #moveList button[aria-current=true] { background:var(--cur); }
   #moveList img { width:20px; height:20px; }
@@ -222,7 +233,7 @@
   .playbar #turnBtn { flex:0 0 auto; padding:0 9px; font-size:14px; }
   .playbar svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
   #stepNow { flex:0 0 auto; min-width:52px; text-align:center; font-size:14px; font-variant-numeric:tabular-nums; color:var(--soft); }
-  #emoBtn { font-size:20px; }
+  .playbar #emoBtn svg { width:22px; height:22px; stroke-width:2; }
   #emoBox { position:absolute; right:0; bottom:50px; z-index:25; display:grid; grid-template-columns:repeat(5, 48px); gap:4px; padding:8px; box-shadow:0 6px 22px rgba(0,0,0,.4); }
   #emoBox button { height:48px; padding:0; border:0; border-radius:6px; background:none; font-size:28px; line-height:1; cursor:pointer; }
   #emoBox button:hover { background:var(--btn); }
@@ -323,7 +334,21 @@
   @media (min-width: 861px) {
     body:has(#game:not(.hidden)) { padding-bottom:8px; }
     .info { contain:size; overflow-y:auto; scrollbar-width:thin; }
-    body:has(#evalBar:not(.hidden)) { --b:max(290px, min(calc(100vh - 196px - var(--g)), calc(100vw - 456px - var(--g)), 900px)); }
+    body:has(#evalBar:not(.hidden)) { --b:max(290px, min(calc(100vh - var(--v) - var(--g)), calc(100vw - var(--side) - 86px - var(--g)), 900px)); }
+  }
+  /* Màn hình máy tính thấp, như laptop: thu gọn đầu trang và ô tên để bàn cờ to hơn */
+  @media (min-width: 861px) and (max-height: 820px) {
+    :root { --v:158px; --side:340px; }
+    body:has(#game:not(.hidden)) { padding-top:6px; padding-bottom:4px; }
+    body:has(#game:not(.hidden)) header { min-height:38px; }
+    body:has(#game:not(.hidden)) header .btn { min-height:0; padding-top:8px; padding-bottom:8px; }
+    .game { margin-top:4px; row-gap:5px; }
+    .pl { min-height:44px; }
+    .ava > img:first-child { width:38px; height:38px; }
+    .ava .medal { width:24px; height:24px; }
+    .clock { padding:5px 12px; font-size:22px; }
+    .info { padding-top:12px; padding-bottom:12px; }
+    .act { grid-template-columns:repeat(auto-fit, minmax(88px, 1fr)); }
   }
   @media (max-width: 860px) {
     body { padding:8px 10px 24px; }
@@ -364,19 +389,22 @@
     #endPic img { width:78px; height:78px; margin-bottom:4px; } #endPic img.lose { width:66px; height:66px; margin-bottom:4px; }
     #taunt { margin:0 0 4px; font-size:18px; }
     #endBox .rank { margin-top:4px; padding:6px 10px; } #endBox .rank img { width:42px; height:42px; }
+    #status, #overBanner { order:-2; margin:0 0 9px; text-align:center; } /* trạng thái nằm ngay dưới bàn cờ */
+    #overBanner { margin-bottom:4px; }
     .playbar { order:-1; margin:0 0 10px; }
     .act { order:-1; margin:0 0 12px; }
   }
 </style>
 </head>
 <body>
-<script>document.body.dataset.kieu = localStorage.getItem('cv_kieu') || 'xanh-la';</script>
+<script>document.body.dataset.kieu = localStorage.getItem('cv_kieu') || 'xanh-la'; document.documentElement.classList.toggle('nocoord', localStorage.getItem('cv_coord') === 'off');</script>
 
 <header>
   <h1><a href="./">Cờ Vua Online</a></h1>
   <nav><a id="otherGame" class="btn ghost hidden" href="../">Sang cờ tướng</a>
   <button id="skinBtn2" class="btn ghost hidden" type="button">Kiểu bàn cờ</button>
-  <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button></nav>
+  <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button>
+  <button id="muteBtn" class="btn ghost hidden" type="button"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="yes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></nav>
   <a id="lobbyBtn" class="btn ghost hidden" href="./">Ra sảnh</a>
 </header>
 <p id="offBar" class="hidden" role="status">Chưa nối được máy chủ game. Hãy kiểm tra mạng rồi cứ để trang này mở, nối được là trang tự chạy tiếp.</p>
@@ -643,6 +671,7 @@
         <button class="btn ghost" id="soundBtn" type="button"></button>
       </div>
       <label class="check" id="preBox"><input type="checkbox" id="preOn">Cho đặt trước nước đi khi chờ đối thủ</label>
+      <label class="check"><input type="checkbox" id="coordOn">Hiện chữ và số ngoài bàn cờ</label>
       <div class="foot" id="foot"></div>
     </div>
     <div class="playbar" id="playbar">
@@ -651,7 +680,7 @@
       <span id="stepNow" title="Nước đang xem trên tổng số nước đã đi"></span>
       <button class="btn ghost" id="stepNext" type="button" title="Tới một nước" aria-label="Tới một nước"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7"/></svg></button>
       <button class="btn ghost" id="stepLast" type="button" title="Về hiện tại" aria-label="Về hiện tại"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
-      <button class="btn ghost" id="emoBtn" type="button" title="Thả biểu cảm" aria-label="Thả biểu cảm" aria-expanded="false">😀</button>
+      <button class="btn ghost" id="emoBtn" type="button" title="Thả biểu cảm" aria-label="Thả biểu cảm" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14.2c1 1.5 2.4 2.3 4 2.3s3-.8 4-2.3M9 9.5v.2M15 9.5v.2"/></svg></button>
       <button class="btn ghost hidden" id="turnBtn" type="button">Đổi phía</button>
       <div id="emoBox" class="panel hidden"></div>
     </div>
@@ -857,6 +886,10 @@
   function drawSound() {
     $('soundBtn').textContent = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
     $('vol').value = soundOn ? volume : 0;
+    if ($('muteBtn')) { // nút loa trên đầu trang ván cờ vua
+      $('muteBtn').setAttribute('aria-pressed', !soundOn);
+      $('muteBtn').title = $('muteBtn').ariaLabel = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
+    }
     if (master) master.gain.value = (volume / 100) ** 2; // tai nghe theo cấp số nhân
   }
 
@@ -1399,7 +1432,7 @@
     else if (name.includes('x')) { play('place', 0, 1.25); play('place', .055, .72); }
     else play('place');
   }
-  $('soundBtn').addEventListener('click', () => { setSound(!soundOn, volume); play('place'); });
+  for (const id of ['soundBtn', 'muteBtn']) $(id).addEventListener('click', () => { setSound(!soundOn, volume); play('place'); });
   $('vol').addEventListener('input', () => { const v = +$('vol').value; setSound(v > 0, v || volume); });
   $('vol').addEventListener('change', () => play('place')); // thả tay thì nghe thử
   drawSound();
@@ -1986,6 +2019,11 @@
     const r = $('board').getBoundingClientRect(), clamp = v => Math.max(-4, Math.min(91.5, v));
     drag.el.style.left = clamp((e.clientX - r.left) / r.width * 100 - 6.25) + '%';
     drag.el.style.top = clamp((e.clientY - r.top) / r.height * 100 - 6.25) + '%';
+    // Viền ô đang ở dưới con trỏ, chỉ khi thả xuống đó là đi được.
+    const to = squareAt(e), fits = targets.some(m => m[0] === drag.i && m[1] === to);
+    if (!fits) { if (drag.over) drag.over.remove(); drag.over = null; return; }
+    if (!drag.over) { drag.over = document.createElement('div'); drag.over.className = 'over'; $('marks').append(drag.over); }
+    Object.assign(drag.over.style, at8(to));
   });
   function endDrag(e, drop) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -1996,6 +2034,7 @@
       return;
     }
     d.el.classList.remove('drag');
+    if (d.over) d.over.remove();
     const to = drop ? squareAt(e) : -1;
     if (late) { late = false; }
     if (to >= 0 && to !== d.i && (canPlay() || canPre()) && selected === d.i) {
@@ -2012,6 +2051,11 @@
     localStorage.setItem('cv_pre', preOn ? 'on' : 'off');
     pre = null; selected = -1; targets = [];
     if (S) render();
+  });
+  $('coordOn').checked = localStorage.getItem('cv_coord') !== 'off';
+  $('coordOn').addEventListener('change', () => {
+    localStorage.setItem('cv_coord', $('coordOn').checked ? 'on' : 'off');
+    document.documentElement.classList.toggle('nocoord', !$('coordOn').checked);
   });
   addEventListener('pointerup', e => endDrag(e, true));
   addEventListener('pointercancel', e => endDrag(e, false));
@@ -2479,7 +2523,7 @@
   if (gid && (token || WATCH)) {
     if (token) remember(gid);
     $('game').classList.remove('hidden');
-    show('lobbyBtn', true);
+    show('lobbyBtn', true); show('muteBtn', true);
     wakeAudio();
     loadMe();
     poll = setInterval(() => {

@@ -15,7 +15,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "21e9f2b15747";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "c2abd5cac04e";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Tướng Online","alternateName":["Co Tuong Online","Chơi cờ tướng online"],"description":"Chơi cờ tướng online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
@@ -889,6 +889,10 @@
   function drawSound() {
     $('soundBtn').textContent = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
     $('vol').value = soundOn ? volume : 0;
+    if ($('muteBtn')) { // nút loa trên đầu trang ván cờ vua
+      $('muteBtn').setAttribute('aria-pressed', !soundOn);
+      $('muteBtn').title = $('muteBtn').ariaLabel = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
+    }
     if (master) master.gain.value = (volume / 100) ** 2; // tai nghe theo cấp số nhân
   }
 
