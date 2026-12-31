@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/co-vua/">
 <meta property="og:url" content="https://nhunaru.github.io/co-vua/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/sharevua.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "6bd8278aeb51";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "9365ab2af8a4";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Vua Online","alternateName":["Co Vua Online","Chơi cờ vua online"],"description":"Chơi cờ vua online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   /* Màu của trang đi theo kiểu bàn cờ đang chọn. l, d: ô sáng, ô tối. mv: ô vừa đi. go: nút chính. */
@@ -714,11 +714,11 @@
   <p>10 người nhiều điểm nhất. Bấm vào tên để xem hồ sơ.</p>
   <ol id="topList"></ol>
   <p id="topNote"></p>
-  <h3>Các hạng, từ thấp đến cao</h3>
+  <h3>Các danh hiệu, từ thấp đến cao</h3>
   <div id="tiers"></div>
   <h3>Cách tính điểm</h3>
   <p>Cùng hạng: thắng cộng 20, thua trừ 20. Hai người cứ lệch một hạng thì thay đổi 5 điểm: người hạng cao thắng được cộng ít hơn, thua bị trừ nhiều hơn; người hạng thấp thì ngược lại. Mỗi ván cộng hoặc trừ ít nhất 5, nhiều nhất 35.</p>
-  <p>Đủ 100 điểm thì lên hạng, điểm dư được giữ lại. Bị trừ quá 0 điểm thì rớt xuống hạng dưới. Hạng Đồng 0 điểm thì không bị trừ nữa.</p>
+  <p>Đủ 100 điểm thì lên hạng, điểm dư được giữ lại. Bị trừ quá 0 điểm thì rớt xuống hạng dưới. Tập Sự 0 điểm thì không bị trừ nữa.</p>
   <p id="botRule"></p>
   <p>Hòa thì hai người cùng hạng giữ nguyên điểm. Lệch hạng thì người hạng thấp được cộng, người hạng cao bị trừ, mỗi hạng 5 điểm, nhiều nhất 15.</p>
   <div class="row"><button class="btn" id="rankClose" type="button">Đóng</button></div>
@@ -733,7 +733,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="../rules.js?v=10"></script>
-<script src="../chess.js?v=1"></script>
+<script src="../chess.js?v=2"></script>
 <script>
 (function () {
   const R = XQRules;
@@ -1211,7 +1211,7 @@
   function think(moves, ms) {
     if (!brain) {
       const at = f => JSON.stringify(new URL(f, location.href).href);
-      const src = `importScripts(${at('../chess.js?v=1')}, ${at('../chess-ai.js?v=1')});
+      const src = `importScripts(${at('../chess.js?v=2')}, ${at('../chess-ai.js?v=1')});
         onmessage = e => { const { i, moves, ms } = e.data, mv = ChessAI.pick(moves, { depth: 40, ms, noise: 0, slip: 0, study: 1 }); postMessage({ i, mv, score: ChessAI.pick.info.score }); };`;
       brain = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       brain.onmessage = e => { if (job && job.i === e.data.i) { const j = job; job = null; j.ok(e.data); } };
@@ -1357,10 +1357,10 @@
     return !!d;
   }
 
-  const badge = i => `../assets/rankv${'abcdefghij'[i]}.svg?v=1`;
-  const TOP = R.RANKS.length - 1;
+  const badge = i => `../assets/rankv${'abcdefghij'[i]}.svg?v=2`;
+  const TOP = V.RANKS.length - 1;
   const rankPts = p => p - R.rankOf(p) * 100;
-  const rankName = p => `Hạng ${R.RANKS[R.rankOf(p)].join(', ')}`;
+  const rankName = p => V.RANKS[R.rankOf(p)][0];
   const ptsText = p => (R.rankOf(p) === TOP ? `${rankPts(p)} điểm` : `${rankPts(p)}/100 điểm`);
   // Vẽ huy hiệu, thanh điểm và một dòng chữ. change = { from, to } thì ghi thêm phần cộng trừ của ván vừa xong.
   function drawRank(el, points, change) {
@@ -1372,10 +1372,10 @@
       const d = change.to - change.from, was = R.rankOf(change.from);
       cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
       const sign = `${d > 0 ? '+' : '−'}${Math.abs(d)} điểm`;
-      if (i > was) title = 'Lên hạng ' + R.RANKS[i].join(', ') + '!';
-      else if (i < was) title = 'Rớt xuống hạng ' + R.RANKS[i][0];
+      if (i > was) title = 'Lên hạng ' + V.RANKS[i][0] + '!';
+      else if (i < was) title = 'Rớt xuống hạng ' + V.RANKS[i][0];
       else title = d ? sign + ' xếp hạng' : 'Đang 0 điểm nên không bị trừ';
-      note = i !== was ? `${sign}, hiện có ${ptsText(points)}` : `${R.RANKS[i][0]}, ${ptsText(points)}`;
+      note = i !== was ? `${sign}, hiện có ${ptsText(points)}` : `${V.RANKS[i][0]}, ${ptsText(points)}`;
     }
     fill.style.width = Math.min(100, rankPts(points)) + '%';
     bar.append(fill);
@@ -1429,8 +1429,8 @@
     const tagFor = side => {
       const who = me === side ? 'Bạn' : me ? 'Đối thủ' : 'Người chơi';
       if (!S.players[side]) return who;
-      const rank = R.RANKS[R.rankOf(S.players[side].points)][0];
-      return me === side ? `Bạn, hạng ${rank}` : `Hạng ${rank}`;
+      const rank = V.RANKS[R.rankOf(S.players[side].points)][0];
+      return me === side ? `Bạn, ${rank}` : rank;
     };
     $('nameTop').textContent = nameOf(topSide, names[topSide]);
     $('nameBottom').textContent = nameOf(botSide, names[botSide]);
@@ -2035,7 +2035,7 @@
     });
   }
   async function showRanks() {
-    $('tiers').replaceChildren(...R.RANKS.map(([a, b], i) => {
+    $('tiers').replaceChildren(...V.RANKS.map(([a, b], i) => {
       const d = document.createElement('div'), img = document.createElement('img'), x = document.createElement('b'), y = document.createElement('small');
       img.src = badge(i); img.alt = ''; x.textContent = a; y.textContent = b;
       d.append(img, x, y);
@@ -2255,7 +2255,7 @@
     const row = document.createElement('div'), a = document.createElement('a'), go = document.createElement('a');
     const b = document.createElement('b'), small = document.createElement('small');
     const mineToo = !!localStorage.getItem('xq_' + g.id); // ván của chính mình thì vào đánh tiếp
-    const nm = (p, side) => (p ? `${p.name} (${R.RANKS[R.rankOf(p.points)][0]})` : g.bot && g.bot.side === side ? botName(g.bot) : 'Khách');
+    const nm = (p, side) => (p ? `${p.name} (${V.RANKS[R.rankOf(p.points)][0]})` : g.bot && g.bot.side === side ? botName(g.bot) : 'Khách');
     row.className = 'room';
     a.href = go.href = '?g=' + g.id + (mineToo ? '' : '&xem=1');
     go.className = 'btn ghost'; go.textContent = mineToo ? 'Đánh tiếp' : 'Xem';

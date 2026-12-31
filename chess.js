@@ -232,5 +232,11 @@
   // Hòa ở ván xếp hạng: cùng hạng thì điểm giữ nguyên. Lệch hạng thì người hạng thấp được cộng, người hạng cao bị trừ, mỗi hạng 5 điểm, nhiều nhất 15.
   const drawSwing = gap => Math.max(-15, Math.min(15, gap * 5));
 
-  return { NAMES, OPENINGS, isWhite, sq, sqName, fromFen, start, attacked, inCheck, make, legal, key, dead, canWin, replay, status, san, read, moveName, openingOf, sameMove, drawSwing };
+  // 10 danh hiệu của cờ vua, mỗi hạng 100 điểm như cờ tướng. Đặt theo bậc thang của cờ vua thật: cấp 3 đến cấp 1, rồi các bậc kiện tướng.
+  const RANKS = [
+    ['Tập Sự', 'Beginner'], ['Nghiệp Dư', 'Amateur'], ['Kỳ Thủ Cấp 3', 'Class C'], ['Kỳ Thủ Cấp 2', 'Class B'], ['Kỳ Thủ Cấp 1', 'Class A'],
+    ['Dự Bị Kiện Tướng', 'Candidate Master'], ['Kiện Tướng', 'National Master'], ['Kiện Tướng Quốc Tế', 'International Master'], ['Đại Kiện Tướng', 'Grandmaster'], ['Vua Cờ', 'World Champion']
+  ];
+
+  return { RANKS, NAMES, OPENINGS, isWhite, sq, sqName, fromFen, start, attacked, inCheck, make, legal, key, dead, canWin, replay, status, san, read, moveName, openingOf, sameMove, drawSwing };
 });
