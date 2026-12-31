@@ -15,7 +15,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/">
 <meta property="og:url" content="https://nhunaru.github.io/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/share.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "25a2abc40553";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "765e3918e13d";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Tướng Online","alternateName":["Co Tuong Online","Chơi cờ tướng online"],"description":"Chơi cờ tướng online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   :root { --gold:#e9b75c; --ink:#f7ead0; --soft:#cdb593; --line:rgba(233,183,92,.28); --red:#c8372b;
@@ -776,26 +776,16 @@
   const NAME = R.NAMES;
   const REASON = { checkmate:'chiếu bí', stalemate:'hết nước đi', timeout:'hết giờ', resign:'đầu hàng' };
   const $ = s => document.getElementById(s);
-  const qs = new URLSearchParams(location.search);
-  // Mã phòng lấy từ link nên phải đúng dạng máy chủ tạo ra thì mới dùng.
-  const validId = id => typeof id === 'string' && /^[0-9a-f]{12}$/.test(id);
-  const gid = validId(qs.get('g')) ? qs.get('g') : null;
+  // Các hàm dùng chung cho index.html (cờ tướng) và co-vua.html (cờ vua). trang.js chèn nguyên văn tệp này vào giữa phần script của mỗi trang,
+  // nên ở đây dùng thẳng được các biến của trang (S, me, token, gid, R, $...). Chỉ để hàm, không để biến. Hàm nào hai trang làm khác nhau thì để ở từng trang.
 
-  let S = null, me = null, token = null, offset = 0, selected = -1, targets = [], lastKey = '', lastBoardKey = '';
-  let reqSeq = 0, shownSeq = 0, lastRefreshAt = 0, lastLobbyAt = 0, pushTimer = 0;
-  if (gid) token = localStorage.getItem('xq_' + gid);
-  const WATCH = !!gid && !token && qs.has('xem'); // chỉ xem ván của người khác
-
-  // Trang đặt trên GitHub (XQ_SITE do github.js ghi vào) hỏi server.json xem máy chủ đang ở đâu.
-  // Mở thẳng từ máy chủ thì API rỗng, gọi như bình thường.
-  const SITE = window.XQ_SITE || null;
-  let API = SITE ? null : '', lastApi = '', finding = null, askedAt = 0, useWs = false;
   async function readLink(src, headers) {
     try {
       const r = await fetch(src, { cache: 'no-store', headers, signal: AbortSignal.timeout(8000) });
       return r.ok ? (await r.json()).url || null : null;
     } catch (e) { return null; }
   }
+
   async function alive(url) {
     try {
       const r = await fetch(url + '/api/ping', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
@@ -804,30 +794,7 @@
       return d.game === 'xiangqi';
     } catch (e) { return false; }
   }
-  function findServer() {
-    return finding || (finding = (async () => {
-      let url = await readLink('server.json?t=' + Date.now());
-      let ok = !!url && await alive(url);
-      // Trang GitHub cập nhật chậm vài phút, nên hỏi thẳng kho. Kho chỉ cho hỏi 60 lần mỗi giờ.
-      if (!ok && Date.now() - askedAt > 120000) {
-        askedAt = Date.now();
-        url = await readLink(SITE.api, { Accept: 'application/vnd.github.raw+json' });
-        ok = !!url && await alive(url);
-      }
-      const back = ok && !$('offBar').classList.contains('hidden');
-      API = ok ? url : null;
-      if (ok) lastApi = url;
-      show('offBar', !ok);
-      setTimeout(() => { finding = null; }, ok ? 0 : 5000);
-      if (!ok) setTimeout(() => { if (API === null) findServer(); }, 15000);
-      if (back && !gid) loadMe();
-      return ok;
-    })());
-  }
-  // Máy chủ trên Cloudflare giới hạn số lượt gọi mỗi ngày, nên trang giữ sẵn một đường nối và gửi mọi yêu cầu qua đó.
-  // Mạng nào chặn kiểu nối này thì tạm gọi từng lượt như bình thường.
-  let sock = null, opening = null, noWsUntil = 0, sockSeq = 0;
-  const waits = new Map();
+
   function openSock() {
     if (sock && sock.readyState === 1) return Promise.resolve(sock);
     return opening || (opening = new Promise((ok, no) => {
@@ -853,6 +820,7 @@
       };
     }).finally(() => { opening = null; }));
   }
+
   function ask(s, path, opt = {}) {
     const i = ++sockSeq;
     return new Promise((ok, no) => {
@@ -867,6 +835,7 @@
       }
     });
   }
+
   // Mọi yêu cầu tới máy chủ đi qua đây.
   async function call(path, opt) {
     if (API === null && !(await findServer())) throw new Error('offline');
@@ -880,20 +849,11 @@
     } catch (e) { if (SITE) API = null; throw e; }
   }
 
-  // Bên Đen ngồi phía dưới thì lật bàn 180 độ để quân của mình luôn ở dưới.
-  // Người xem thì tự chọn nhìn từ phía nào.
-  let fromBlack = !!gid && sessionStorage.getItem('xq_side_' + gid) === 'black';
-  const flip = () => (me ? me === 'black' : fromBlack);
-  const map = d => (flip() ? 89 - d : d); // đổi giữa chỉ số hiển thị và chỉ số thật
-  const isRedCh = c => c !== '.' && c === c.toUpperCase();
-  // Ảnh bàn cờ quy về khung 1000 x 1100, mỗi ô 100, giao điểm đầu tiên ở (100, 100).
-  const px = x => ((x + 1) * 100 / 1000 * 100) + '%';
-  const py = y => ((y + 1) * 100 / 1100 * 100) + '%';
-
   function fmt(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
+
   function remain(side) {
     let t = S.clocks[side];
     if (S.status === 'playing' && !S.paused && S.redTurn === (side === 'red')) t -= (Date.now() + offset - S.lastTick);
@@ -905,6 +865,340 @@
     (document.querySelector('dialog[open]') || document.body).appendChild(t); // khung đang mở nằm trên cùng nên phải đặt vào trong mới thấy
     clearTimeout(toast._h); toast._h = setTimeout(() => t.style.display = 'none', 2600);
   }
+
+  function play(name, delay = 0, rate = 1) { // rate dưới 1 thì tiếng trầm và chậm hơn
+    if (!soundOn || !ac || ac.state !== 'running' || !clips[name]) return;
+    const src = ac.createBufferSource();
+    src.buffer = clips[name];
+    src.playbackRate.value = rate;
+    src.connect(master);
+    src.start(ac.currentTime + delay);
+    playing.add(src);
+    src.onended = () => playing.delete(src);
+  }
+
+  // Sang ván mới thì ngắt nhạc và lời trêu còn dở của ván trước.
+  function hush() { for (const s of playing) s.stop(); }
+
+  function drawSound() {
+    $('soundBtn').textContent = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
+    $('vol').value = soundOn ? volume : 0;
+    if (master) master.gain.value = (volume / 100) ** 2; // tai nghe theo cấp số nhân
+  }
+
+  function setSound(on, v) {
+    soundOn = on; volume = v;
+    localStorage.setItem('xq_sound', on ? 'on' : 'off');
+    localStorage.setItem('xq_vol', v);
+    drawSound();
+  }
+
+  function face(img, p, none, side = '') {
+    const id = p && p.avatar && !broken.has(p.avatar) ? p.avatar : null;
+    const src = !id ? none : Object.hasOwn(R.AVATARS, id) ? avaPic(id) : `${API === null ? lastApi : API}/api/avatar/${id}.jpg`;
+    img.classList.toggle('photo', !!id);
+    for (const s of ['red', 'black']) img.classList.toggle(s, !!id && s === side);
+    img.onerror = id ? () => { broken.add(id); face(img, p, none, side); } : null;
+    if (img.getAttribute('src') !== src) img.src = src;
+  }
+
+  function takeChat(list, prev) {
+    // Đổi bên ở ván mới thì tin cũ vẫn thuộc về người đã nhắn.
+    if (prev && (S.round - prev.round) % 2) for (const c of talk) if (c.by) c.by = foeOf(c.by);
+    const fresh = (list || []).filter(c => c.n > lastTalk);
+    if (!fresh.length) { if (!prev || prev.round !== S.round) drawChat(); return; }
+    lastTalk = fresh[fresh.length - 1].n;
+    if (me && fresh.some(c => c.by === me)) chatEnd = true; // mình vừa nhắn thì phải thấy tin của mình
+    talk = [...talk, ...fresh].slice(-200);
+    drawChat();
+    if (!prev) return; // vừa mở trang thì không diễn lại tin cũ
+    const news = fresh.filter(c => !(me && c.by === me)), seen = chatOff ? [] : news;
+    if (seen.length && $('paneChat').classList.contains('hidden')) unread += seen.length;
+    drawUnread();
+    if (seen.length) pop();
+    for (const c of chatOff ? fresh.filter(c => me && c.by === me) : fresh) c.by ? sayBubble(c) : flyEmoji(c.text);
+  }
+
+  function drawUnread() { show('unread', unread > 0); $('unread').textContent = unread > 9 ? '9+' : unread; }
+
+  function sayBubble(c) {
+    const pl = $((c.by === 'black') === flip() ? 'plBottom' : 'plTop'), old = pl.querySelector('.bubble');
+    if (old) old.remove();
+    const b = document.createElement('div'), s = document.createElement('span');
+    b.className = 'bubble' + (isEmo(c.text) ? ' emo' : '');
+    s.textContent = c.text;
+    b.append(s); pl.append(b);
+    setTimeout(() => b.remove(), 5000);
+  }
+
+  function flyEmoji(t) {
+    if ($('boardwrap').querySelectorAll('.fly').length > 12) return;
+    const e = document.createElement('span');
+    e.className = 'fly'; e.textContent = t; e.style.left = 8 + Math.random() * 76 + '%';
+    $('boardwrap').append(e);
+    setTimeout(() => e.remove(), 2600);
+  }
+
+  // Tiếng báo có tin, một nốt ngắn.
+  function pop() {
+    if (!soundOn || !ac || ac.state !== 'running') return;
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(930, t + .09);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + .22);
+  }
+
+  async function sendChat(text) {
+    const d = await post(`/api/games/${gid}/chat`, { token, text, profile: myKey() }, 'Chưa gửi được tin nhắn');
+    if (d) refresh();
+    return !!d;
+  }
+
+  function againNote() {
+    if (!me) return '';
+    const foe = foeOf(me);
+    if (S.rematch[foe]) return 'Đối thủ muốn chơi ván mới, bấm Ván mới để vào ngay.';
+    if (!S.here[foe]) return 'Đối thủ đã rời phòng.';
+    return S.rematch[me] ? 'Ván mới sẽ bắt đầu khi đối thủ cũng bấm Ván mới.' : '';
+  }
+
+  function updateClocks() {
+    if (S && S.rest) $('restLeft').textContent = S.rest.until ? `Tự chạy tiếp sau ${fmt(S.rest.until - Date.now() - offset)}` : '';
+    if (!S) return;
+    const topSide = flip() ? 'red' : 'black';
+    const botSide = flip() ? 'black' : 'red';
+    for (const [id, side] of [['clockTop', topSide], ['clockBottom', botSide]]) {
+      const el = $(id);
+      const ms = remain(side);
+      el.textContent = S.seats[side] || S.status !== 'waiting' ? fmt(ms) : '--:--';
+      el.classList.toggle('low', ms > 0 && ms < 10000 && S.status === 'playing');
+    }
+    if (S.status === 'playing' && remain(S.redTurn ? 'red' : 'black') === 0) refresh();
+  }
+
+  // Gửi yêu cầu POST. Báo lỗi bằng toast và trả về null nếu không thành công.
+  async function post(url, body, failMsg) {
+    try {
+      const r = await call(url, { method: 'POST', body: JSON.stringify(body) });
+      const d = await r.json();
+      if (r.ok) return d;
+      toast(d.error || failMsg);
+    } catch (e) {
+      toast(failMsg + '. Hãy kiểm tra mạng và thử lại.');
+    }
+    return null;
+  }
+
+  async function sendUndo(action) {
+    const d = await post(`/api/games/${gid}/undo`, { token, action }, 'Chưa gửi được yêu cầu đi lại');
+    if (d && action === 'ask' && !d.bot) toast('Đã gửi yêu cầu đi lại cho đối thủ');
+    if (d && d.bot && typeof d.bot.undos === 'number') toast(d.bot.undos ? `Đã đi lại, ván này còn ${d.bot.undos} lần` : 'Đã đi lại, ván này hết lượt đi lại rồi');
+    refresh();
+  }
+
+  async function sendRest(action) {
+    restDropped = action === 'cancel';
+    const d = await post(`/api/games/${gid}/rest`, { token, action }, 'Chưa gửi được yêu cầu tạm dừng');
+    if (d && action === 'ask' && d.restAsk) toast('Đã xin tạm dừng. Đồng hồ vẫn chạy tới khi đối thủ đồng ý');
+    refresh();
+  }
+
+  function pickPane(tab) {
+    for (const [t, pane] of Object.entries(PANES)) {
+      show(pane, t === tab);
+      $(t).setAttribute('aria-pressed', t === tab);
+    }
+    if (tab === 'gtMoves' && S) renderMoves();
+    if (tab === 'gtChat') { unread = 0; drawUnread(); chatDown(); }
+  }
+
+  function openEmo(on) { show('emoBox', on); $('emoBtn').setAttribute('aria-expanded', on); }
+
+  async function again() {
+    await post(`/api/games/${gid}/rematch`, { token }, 'Chưa gửi được yêu cầu chơi ván mới');
+    refresh();
+  }
+
+  async function keepRoom(id, tk, on) {
+    const d = await post(`/api/games/${id}/save`, { token: tk, on }, 'Chưa lưu được phòng');
+    if (d) toast(d.saved ? 'Đã lưu phòng' : 'Đã bỏ lưu, phòng sẽ tự xóa khi chơi xong và cả hai rời đi');
+  }
+
+  // Cắt ảnh thành hình vuông ở giữa, thu nhỏ còn 256 điểm rồi đổi sang JPEG, nên ảnh chụp nặng mấy cũng gửi nhanh.
+  async function shrink(file) {
+    const url = URL.createObjectURL(file), img = new Image(), cv = document.createElement('canvas');
+    try {
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+      const w = img.naturalWidth, h = img.naturalHeight, a = Math.min(w, h), c = cv.getContext('2d');
+      cv.width = cv.height = 256;
+      c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 256, 256);
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(img, (w - a) / 2, (h - a) / 2, a, a, 0, 0, 256, 256);
+      for (const q of [.88, .7, .5]) {
+        const data = cv.toDataURL('image/jpeg', q).split(',')[1];
+        if (data.length < 70000) return data;
+      }
+    } finally { URL.revokeObjectURL(url); }
+    throw new Error('ảnh nặng quá');
+  }
+
+  function openAva(on) { show('avaBox', on); $('avaOpen').setAttribute('aria-expanded', on); }
+
+  function newToken() {
+    return [...crypto.getRandomValues(new Uint8Array(16))].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function pickTab(tab) {
+    for (const [t, form] of Object.entries(TABS)) {
+      show(form, t === tab);
+      $(t).setAttribute('aria-pressed', t === tab);
+    }
+  }
+
+  function drawKind() {
+    const [min, inc] = R.QUICK[new FormData($('matchForm')).get('kind')];
+    $('matchClock').textContent = `Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
+  }
+
+  function drawHunt() {
+    show('matchPick', !hunt); show('matchWait', !!hunt);
+    if (!hunt) return;
+    const sec = Math.floor((Date.now() - hunt.since) / 1000);
+    $('matchTime').textContent = `Đang tìm đối thủ… ${fmt(sec * 1000)}`;
+    $('matchHint').textContent = sec < 30 ? 'Cứ để trang này mở, có người là vào ván ngay.'
+      : 'Chưa có ai đang tìm cùng loại ván. Bạn có thể chờ tiếp, đánh với máy, hoặc tạo phòng rồi gửi link cho bạn bè.';
+  }
+
+  function roomRow({ id, tk, r }) {
+    const row = document.createElement('div'), a = document.createElement('a');
+    const b = document.createElement('b'), small = document.createElement('small');
+    row.className = 'room';
+    a.href = '?g=' + id;
+    b.textContent = (r && r.name) || localStorage.getItem('xq_name_' + id) || 'Phòng ' + id;
+    small.textContent = !r ? 'Cần nhập lại tên phòng và mật khẩu'
+      : (r.ranked ? 'Xếp hạng. ' : '') + ROOM_STATE[r.status] + (r.saved ? ', đã lưu' : r.status === 'over' ? ', sẽ tự xóa' : '');
+    a.append(b, small);
+    row.append(a);
+    const btn = (label, cls, run) => {
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'btn ' + cls; x.textContent = label;
+      x.addEventListener('click', async () => { x.disabled = true; await run(); x.disabled = false; showRecent(); });
+      row.append(x);
+    };
+    if (r && r.you) btn(r.saved ? 'Bỏ lưu' : 'Lưu phòng', 'ghost', () => keepRoom(id, tk, !r.saved));
+    if (r) btn('Xóa', 'danger', async () => {
+      const ask = r.atStake && r.you ? `Ván xếp hạng trong phòng "${b.textContent}" đang đánh dở. Xóa phòng được tính là bạn đầu hàng và bị trừ điểm. Vẫn xóa?`
+        : `Xóa hẳn phòng "${b.textContent}"? Đối thủ cũng sẽ không mở lại được phòng này.`;
+      if (!confirm(ask)) return;
+      if (await post(`/api/games/${id}/delete`, { token: tk }, 'Chưa xóa được phòng')) { forget(id); toast('Đã xóa phòng'); loadMe(); }
+    });
+    return row;
+  }
+
+  async function showRecent() {
+    const seq = ++recentSeq;
+    const ids = recentIds();
+    let rooms = null;
+    if (!ids.length) {
+      rooms = [];
+    } else {
+      const batch = await call('/api/peek', {
+        method: 'POST',
+        body: JSON.stringify({ rooms: ids.map(id => ({ id, token: localStorage.getItem('xq_' + id) || '' })) })
+      }).catch(() => null);
+      if (batch && batch.ok) {
+        const d = await batch.json().catch(() => null);
+        if (d && Array.isArray(d.rooms)) {
+          rooms = d.rooms.map(x => {
+            if (x.missing) { forget(x.id); return null; }
+            return { id: x.id, tk: localStorage.getItem('xq_' + x.id), r: x.ok ? x.r : null };
+          });
+        }
+      } else if (!batch) {
+        rooms = ['offline'];
+      }
+    }
+    // Máy chủ còn chạy bản cũ chưa có /api/peek thì hỏi từng phòng như trước.
+    if (rooms === null) {
+      rooms = await Promise.all(ids.map(async id => {
+        const tk = localStorage.getItem('xq_' + id);
+        const res = await call(`/api/games/${id}?peek=1${tk ? '&token=' + encodeURIComponent(tk) : ''}`, { cache: 'no-store' }).catch(() => null);
+        if (!res) return 'offline';
+        if (res.status === 404) { forget(id); return null; }
+        return { id, tk, r: res.ok ? await res.json().catch(() => null) : null };
+      }));
+    }
+    // Mất mạng, hoặc đã có lần hỏi mới hơn, thì giữ nguyên danh sách đang hiện.
+    if (seq !== recentSeq) return;
+    if (rooms.includes('offline')) {
+      if (!recentKey) $('recentList').textContent = 'Chưa nối được máy chủ, các phòng sẽ hiện lại khi có mạng.';
+      return;
+    }
+    const alive = rooms.filter(Boolean), key = JSON.stringify(alive);
+    if (key === recentKey) return;
+    recentKey = key;
+    $('recentList').replaceChildren(...(alive.length ? alive.map(roomRow) : ['Chưa có phòng nào.']));
+  }
+
+  async function showInvite() {
+    $('home').classList.remove('hidden');
+    show('recentBox', false); show('liveBox', false); show('guide', false);
+    show('lobbyBtn', true);
+    loadMe();
+    pickTab('tabEnter');
+    $('enterHint').textContent = 'Bạn được mời vào một phòng. Nhập tên phòng và mật khẩu mà người mời đã gửi.';
+    const r = await call('/api/games/' + gid, { cache: 'no-store' }).catch(() => null);
+    if (r && r.status === 404) $('enterHint').textContent = 'Phòng này không còn nữa. Hãy xin người mời link mới.';
+  }
+
+  const qs = new URLSearchParams(location.search);
+  // Mã phòng lấy từ link nên phải đúng dạng máy chủ tạo ra thì mới dùng.
+  const validId = id => typeof id === 'string' && /^[0-9a-f]{12}$/.test(id);
+  const gid = validId(qs.get('g')) ? qs.get('g') : null;
+
+  let S = null, me = null, token = null, offset = 0, selected = -1, targets = [], lastKey = '', lastBoardKey = '';
+  let reqSeq = 0, shownSeq = 0, lastRefreshAt = 0, lastLobbyAt = 0, pushTimer = 0;
+  if (gid) token = localStorage.getItem('xq_' + gid);
+  const WATCH = !!gid && !token && qs.has('xem'); // chỉ xem ván của người khác
+
+  // Trang đặt trên GitHub (XQ_SITE do github.js ghi vào) hỏi server.json xem máy chủ đang ở đâu.
+  // Mở thẳng từ máy chủ thì API rỗng, gọi như bình thường.
+  const SITE = window.XQ_SITE || null;
+  let API = SITE ? null : '', lastApi = '', finding = null, askedAt = 0, useWs = false;
+  function findServer() {
+    return finding || (finding = (async () => {
+      let url = await readLink('server.json?t=' + Date.now());
+      let ok = !!url && await alive(url);
+      // Trang GitHub cập nhật chậm vài phút, nên hỏi thẳng kho. Kho chỉ cho hỏi 60 lần mỗi giờ.
+      if (!ok && Date.now() - askedAt > 120000) {
+        askedAt = Date.now();
+        url = await readLink(SITE.api, { Accept: 'application/vnd.github.raw+json' });
+        ok = !!url && await alive(url);
+      }
+      const back = ok && !$('offBar').classList.contains('hidden');
+      API = ok ? url : null;
+      if (ok) lastApi = url;
+      show('offBar', !ok);
+      setTimeout(() => { finding = null; }, ok ? 0 : 5000);
+      if (!ok) setTimeout(() => { if (API === null) findServer(); }, 15000);
+      if (back && !gid) loadMe();
+      return ok;
+    })());
+  }
+  // Máy chủ trên Cloudflare giới hạn số lượt gọi mỗi ngày, nên trang giữ sẵn một đường nối và gửi mọi yêu cầu qua đó.
+  // Mạng nào chặn kiểu nối này thì tạm gọi từng lượt như bình thường.
+  let sock = null, opening = null, noWsUntil = 0, sockSeq = 0;
+  const waits = new Map();
+
+  // Bên Đen ngồi phía dưới thì lật bàn 180 độ để quân của mình luôn ở dưới.
+  // Người xem thì tự chọn nhìn từ phía nào.
+  let fromBlack = !!gid && sessionStorage.getItem('xq_side_' + gid) === 'black';
+  const flip = () => (me ? me === 'black' : fromBlack);
+  const map = d => (flip() ? 89 - d : d); // đổi giữa chỉ số hiển thị và chỉ số thật
+  const isRedCh = c => c !== '.' && c === c.toUpperCase();
+  // Ảnh bàn cờ quy về khung 1000 x 1100, mỗi ô 100, giao điểm đầu tiên ở (100, 100).
+  const px = x => ((x + 1) * 100 / 1000 * 100) + '%';
+  const py = y => ((y + 1) * 100 / 1100 * 100) + '%';
 
   let drawnMoves = -1;
 
@@ -1077,28 +1371,6 @@
     }
     if (ac.state !== 'running') ac.resume().catch(() => {});
   }
-  function play(name, delay = 0) {
-    if (!soundOn || !ac || ac.state !== 'running' || !clips[name]) return;
-    const src = ac.createBufferSource();
-    src.buffer = clips[name];
-    src.connect(master);
-    src.start(ac.currentTime + delay);
-    playing.add(src);
-    src.onended = () => playing.delete(src);
-  }
-  // Sang ván mới thì ngắt nhạc và lời trêu còn dở của ván trước.
-  function hush() { for (const s of playing) s.stop(); }
-  function drawSound() {
-    $('soundBtn').textContent = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
-    $('vol').value = soundOn ? volume : 0;
-    if (master) master.gain.value = (volume / 100) ** 2; // tai nghe theo cấp số nhân
-  }
-  function setSound(on, v) {
-    soundOn = on; volume = v;
-    localStorage.setItem('xq_sound', on ? 'on' : 'off');
-    localStorage.setItem('xq_vol', v);
-    drawSound();
-  }
   $('soundBtn').addEventListener('click', () => { setSound(!soundOn, volume); play('place'); });
   $('vol').addEventListener('input', () => { const v = +$('vol').value; setSound(v > 0, v || volume); });
   $('vol').addEventListener('change', () => play('place')); // thả tay thì nghe thử
@@ -1234,37 +1506,12 @@
 
   // Ảnh đại diện nếu có, không thì hình none. Ảnh tải lỗi hoặc đã bị xóa thì quay về hình none.
   const broken = new Set(), avaPic = id => `assets/ava${id}.webp?v=1`;
-  function face(img, p, none, side = '') {
-    const id = p && p.avatar && !broken.has(p.avatar) ? p.avatar : null;
-    const src = !id ? none : Object.hasOwn(R.AVATARS, id) ? avaPic(id) : `${API === null ? lastApi : API}/api/avatar/${id}.jpg`;
-    img.classList.toggle('photo', !!id);
-    for (const s of ['red', 'black']) img.classList.toggle(s, !!id && s === side);
-    img.onerror = id ? () => { broken.add(id); face(img, p, none, side); } : null;
-    if (img.getAttribute('src') !== src) img.src = src;
-  }
 
   // Trò chuyện trong ván. talk giữ các tin đã nhận, lastTalk là số của tin mới nhất.
   let talk = [], lastTalk = 0, unread = 0;
   let chatOff = localStorage.getItem('xq_chat') === 'off';
   $('chatOff').checked = chatOff;
   const isEmo = t => R.EMOJI.includes(t);
-  function takeChat(list, prev) {
-    // Đổi bên ở ván mới thì tin cũ vẫn thuộc về người đã nhắn.
-    if (prev && (S.round - prev.round) % 2) for (const c of talk) if (c.by) c.by = foeOf(c.by);
-    const fresh = (list || []).filter(c => c.n > lastTalk);
-    if (!fresh.length) { if (!prev || prev.round !== S.round) drawChat(); return; }
-    lastTalk = fresh[fresh.length - 1].n;
-    if (me && fresh.some(c => c.by === me)) chatEnd = true; // mình vừa nhắn thì phải thấy tin của mình
-    talk = [...talk, ...fresh].slice(-200);
-    drawChat();
-    if (!prev) return; // vừa mở trang thì không diễn lại tin cũ
-    const news = fresh.filter(c => !(me && c.by === me)), seen = chatOff ? [] : news;
-    if (seen.length && $('paneChat').classList.contains('hidden')) unread += seen.length;
-    drawUnread();
-    if (seen.length) pop();
-    for (const c of chatOff ? fresh.filter(c => me && c.by === me) : fresh) c.by ? sayBubble(c) : flyEmoji(c.text);
-  }
-  function drawUnread() { show('unread', unread > 0); $('unread').textContent = unread > 9 ? '9+' : unread; }
   // Đang ở cuối thì luôn bám theo tin mới, kể cả khi khung chat bị thấp đi vì hiện thêm nút. Chỉ thôi bám khi người dùng tự cuộn lên.
   let chatEnd = true, chatH = 0;
   const chatDown = () => { chatEnd = true; $('chatList').scrollTop = $('chatList').scrollHeight; };
@@ -1286,35 +1533,6 @@
     }));
     if (!list.length) box.replaceChildren(Object.assign(document.createElement('p'), { className: 'note', textContent: chatOff ? 'Bạn đang ẩn tin nhắn của người khác.' : 'Chưa có tin nhắn nào.' }));
     if (chatEnd) chatDown();
-  }
-  function sayBubble(c) {
-    const pl = $((c.by === 'black') === flip() ? 'plBottom' : 'plTop'), old = pl.querySelector('.bubble');
-    if (old) old.remove();
-    const b = document.createElement('div'), s = document.createElement('span');
-    b.className = 'bubble' + (isEmo(c.text) ? ' emo' : '');
-    s.textContent = c.text;
-    b.append(s); pl.append(b);
-    setTimeout(() => b.remove(), 5000);
-  }
-  function flyEmoji(t) {
-    if ($('boardwrap').querySelectorAll('.fly').length > 12) return;
-    const e = document.createElement('span');
-    e.className = 'fly'; e.textContent = t; e.style.left = 8 + Math.random() * 76 + '%';
-    $('boardwrap').append(e);
-    setTimeout(() => e.remove(), 2600);
-  }
-  // Tiếng báo có tin, một nốt ngắn.
-  function pop() {
-    if (!soundOn || !ac || ac.state !== 'running') return;
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(930, t + .09);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + .22);
-  }
-  async function sendChat(text) {
-    const d = await post(`/api/games/${gid}/chat`, { token, text, profile: myKey() }, 'Chưa gửi được tin nhắn');
-    if (d) refresh();
-    return !!d;
   }
 
   const badge = i => `assets/rank${'abcdefghij'[i]}.webp?v=1`;
@@ -1368,13 +1586,6 @@
   }
 
   const foeOf = side => (side === 'red' ? 'black' : 'red');
-  function againNote() {
-    if (!me) return '';
-    const foe = foeOf(me);
-    if (S.rematch[foe]) return 'Đối thủ muốn chơi ván mới, bấm Ván mới để vào ngay.';
-    if (!S.here[foe]) return 'Đối thủ đã rời phòng.';
-    return S.rematch[me] ? 'Ván mới sẽ bắt đầu khi đối thủ cũng bấm Ván mới.' : '';
-  }
 
   const botName = b => 'Máy ' + R.BOT.names[b.level];
   const isBot = side => !!S.bot && S.bot.side === side;
@@ -1490,20 +1701,6 @@
     updateClocks();
   }
 
-  function updateClocks() {
-    if (S && S.rest) $('restLeft').textContent = S.rest.until ? `Tự chạy tiếp sau ${fmt(S.rest.until - Date.now() - offset)}` : '';
-    if (!S) return;
-    const topSide = flip() ? 'red' : 'black';
-    const botSide = flip() ? 'black' : 'red';
-    for (const [id, side] of [['clockTop', topSide], ['clockBottom', botSide]]) {
-      const el = $(id);
-      const ms = remain(side);
-      el.textContent = S.seats[side] || S.status !== 'waiting' ? fmt(ms) : '--:--';
-      el.classList.toggle('low', ms > 0 && ms < 10000 && S.status === 'playing');
-    }
-    if (S.status === 'playing' && remain(S.redTurn ? 'red' : 'black') === 0) refresh();
-  }
-
   function recentIds() {
     try { return JSON.parse(localStorage.getItem('xq_recent') || '[]').filter(validId); }
     catch (e) { return []; }
@@ -1599,19 +1796,6 @@
     }
   }
 
-  // Gửi yêu cầu POST. Báo lỗi bằng toast và trả về null nếu không thành công.
-  async function post(url, body, failMsg) {
-    try {
-      const r = await call(url, { method: 'POST', body: JSON.stringify(body) });
-      const d = await r.json();
-      if (r.ok) return d;
-      toast(d.error || failMsg);
-    } catch (e) {
-      toast(failMsg + '. Hãy kiểm tra mạng và thử lại.');
-    }
-    return null;
-  }
-
   async function sendMove(from, to) {
     await post(`/api/games/${gid}/move`, { token, from, to }, 'Chưa gửi được nước đi');
     refresh();
@@ -1650,12 +1834,6 @@
     }
   });
 
-  async function sendUndo(action) {
-    const d = await post(`/api/games/${gid}/undo`, { token, action }, 'Chưa gửi được yêu cầu đi lại');
-    if (d && action === 'ask' && !d.bot) toast('Đã gửi yêu cầu đi lại cho đối thủ');
-    if (d && d.bot && typeof d.bot.undos === 'number') toast(d.bot.undos ? `Đã đi lại, ván này còn ${d.bot.undos} lần` : 'Đã đi lại, ván này hết lượt đi lại rồi');
-    refresh();
-  }
   $('undoBtn').addEventListener('click', () => {
     // Lần đi lại đầu tiên làm mất điểm thưởng nên hỏi trước.
     if (S.bot && S.bot.prize && !confirm(`Đi lại thì thắng ván này sẽ không được cộng ${S.bot.prize} điểm nữa. Vẫn đi lại?`)) return;
@@ -1664,12 +1842,6 @@
   $('undoYes').addEventListener('click', () => sendUndo('accept'));
   $('undoNo').addEventListener('click', () => sendUndo('refuse'));
   let restDropped = false;
-  async function sendRest(action) {
-    restDropped = action === 'cancel';
-    const d = await post(`/api/games/${gid}/rest`, { token, action }, 'Chưa gửi được yêu cầu tạm dừng');
-    if (d && action === 'ask' && d.restAsk) toast('Đã xin tạm dừng. Đồng hồ vẫn chạy tới khi đối thủ đồng ý');
-    refresh();
-  }
   $('restBtn').addEventListener('click', () => sendRest(S.restAsk && S.restAsk.by === me ? 'cancel' : 'ask'));
   $('restYes').addEventListener('click', () => sendRest('accept'));
   $('restNo').addEventListener('click', () => sendRest('refuse'));
@@ -1677,14 +1849,6 @@
   $('endClose').addEventListener('click', () => { show('endBox', false); pickPane('gtMoves'); });
 
   const PANES = { gtMain: 'paneMain', gtMoves: 'paneMoves', gtChat: 'paneChat' };
-  function pickPane(tab) {
-    for (const [t, pane] of Object.entries(PANES)) {
-      show(pane, t === tab);
-      $(t).setAttribute('aria-pressed', t === tab);
-    }
-    if (tab === 'gtMoves' && S) renderMoves();
-    if (tab === 'gtChat') { unread = 0; drawUnread(); chatDown(); }
-  }
   for (const t of Object.keys(PANES)) $(t).addEventListener('click', () => pickPane(t));
 
   const STEPS = { stepFirst: () => 0, stepBack: () => shown().n - 1, stepNext: () => shown().n + 1, stepLast: () => S.moves.length };
@@ -1706,7 +1870,6 @@
     toast(`Đang nhìn từ phía ${fromBlack ? 'Đen' : 'Đỏ'}`);
   });
 
-  function openEmo(on) { show('emoBox', on); $('emoBtn').setAttribute('aria-expanded', on); }
   $('emoBox').append(...R.EMOJI.map(t => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = t;
@@ -1750,17 +1913,9 @@
     refresh();
   });
 
-  async function again() {
-    await post(`/api/games/${gid}/rematch`, { token }, 'Chưa gửi được yêu cầu chơi ván mới');
-    refresh();
-  }
   $('againBtn').addEventListener('click', again);
   $('againBtn2').addEventListener('click', again);
 
-  async function keepRoom(id, tk, on) {
-    const d = await post(`/api/games/${id}/save`, { token: tk, on }, 'Chưa lưu được phòng');
-    if (d) toast(d.saved ? 'Đã lưu phòng' : 'Đã bỏ lưu, phòng sẽ tự xóa khi chơi xong và cả hai rời đi');
-  }
   for (const id of ['saveBtn', 'saveBtn2']) {
     $(id).addEventListener('click', async () => { await keepRoom(gid, token, !S.saved); refresh(); });
   }
@@ -1910,23 +2065,6 @@
   }
   $('meBar').addEventListener('click', () => showProfile(mine, true));
 
-  // Cắt ảnh thành hình vuông ở giữa, thu nhỏ còn 256 điểm rồi đổi sang JPEG, nên ảnh chụp nặng mấy cũng gửi nhanh.
-  async function shrink(file) {
-    const url = URL.createObjectURL(file), img = new Image(), cv = document.createElement('canvas');
-    try {
-      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
-      const w = img.naturalWidth, h = img.naturalHeight, a = Math.min(w, h), c = cv.getContext('2d');
-      cv.width = cv.height = 256;
-      c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 256, 256);
-      c.imageSmoothingQuality = 'high';
-      c.drawImage(img, (w - a) / 2, (h - a) / 2, a, a, 0, 0, 256, 256);
-      for (const q of [.88, .7, .5]) {
-        const data = cv.toDataURL('image/jpeg', q).split(',')[1];
-        if (data.length < 70000) return data;
-      }
-    } finally { URL.revokeObjectURL(url); }
-    throw new Error('ảnh nặng quá');
-  }
   // what là { pick: tên ảnh có sẵn } hoặc { image: ảnh tải lên, null là bỏ ảnh }.
   async function saveAvatar(what) {
     const d = await post('/api/avatar', { profile: myKey(), ...what }, 'Chưa đổi được ảnh');
@@ -1937,7 +2075,6 @@
     toast(mine.avatar ? 'Đã đổi ảnh đại diện' : 'Đã bỏ ảnh đại diện');
     if (S) refresh();
   }
-  function openAva(on) { show('avaBox', on); $('avaOpen').setAttribute('aria-expanded', on); }
   $('pAva').addEventListener('click', () => { if ($('pAva').classList.contains('pick')) $('avaOpen').click(); });
   $('avaOpen').addEventListener('click', () => {
     if (!$('avaGrid').children.length) { // chỉ tải hình khi có người mở ra xem
@@ -2042,10 +2179,6 @@
     location.href = '?g=' + d.id;
   });
 
-  function newToken() {
-    return [...crypto.getRandomValues(new Uint8Array(16))].map(v => v.toString(16).padStart(2, '0')).join('');
-  }
-
   $('enterForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target), btn = e.target.querySelector('.btn');
@@ -2065,12 +2198,6 @@
   });
 
   const TABS = { tabMatch: 'matchForm', tabBot: 'botForm', tabCreate: 'createForm', tabEnter: 'enterForm' };
-  function pickTab(tab) {
-    for (const [t, form] of Object.entries(TABS)) {
-      show(form, t === tab);
-      $(t).setAttribute('aria-pressed', t === tab);
-    }
-  }
   for (const t of Object.keys(TABS)) $(t).addEventListener('click', () => pickTab(t));
 
   function drawBot() {
@@ -2098,20 +2225,8 @@
 
   // Tìm trận: hỏi máy chủ 2 giây một lần bằng cùng một vé, ghép được thì vào thẳng phòng.
   let hunt = null;
-  function drawKind() {
-    const [min, inc] = R.QUICK[new FormData($('matchForm')).get('kind')];
-    $('matchClock').textContent = `Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
-  }
   $('matchForm').addEventListener('change', drawKind);
   drawKind();
-  function drawHunt() {
-    show('matchPick', !hunt); show('matchWait', !!hunt);
-    if (!hunt) return;
-    const sec = Math.floor((Date.now() - hunt.since) / 1000);
-    $('matchTime').textContent = `Đang tìm đối thủ… ${fmt(sec * 1000)}`;
-    $('matchHint').textContent = sec < 30 ? 'Cứ để trang này mở, có người là vào ván ngay.'
-      : 'Chưa có ai đang tìm cùng loại ván. Bạn có thể chờ tiếp, đánh với máy, hoặc tạo phòng rồi gửi link cho bạn bè.';
-  }
   async function askMatch(h, cancel) {
     let d = null, err = '';
     try {
@@ -2152,31 +2267,6 @@
   setInterval(() => { if (hunt) drawHunt(); }, 1000);
 
   const ROOM_STATE = { waiting: 'Đang chờ người chơi thứ hai', playing: 'Đang đánh dở', over: 'Đã chơi xong' };
-  function roomRow({ id, tk, r }) {
-    const row = document.createElement('div'), a = document.createElement('a');
-    const b = document.createElement('b'), small = document.createElement('small');
-    row.className = 'room';
-    a.href = '?g=' + id;
-    b.textContent = (r && r.name) || localStorage.getItem('xq_name_' + id) || 'Phòng ' + id;
-    small.textContent = !r ? 'Cần nhập lại tên phòng và mật khẩu'
-      : (r.ranked ? 'Xếp hạng. ' : '') + ROOM_STATE[r.status] + (r.saved ? ', đã lưu' : r.status === 'over' ? ', sẽ tự xóa' : '');
-    a.append(b, small);
-    row.append(a);
-    const btn = (label, cls, run) => {
-      const x = document.createElement('button');
-      x.type = 'button'; x.className = 'btn ' + cls; x.textContent = label;
-      x.addEventListener('click', async () => { x.disabled = true; await run(); x.disabled = false; showRecent(); });
-      row.append(x);
-    };
-    if (r && r.you) btn(r.saved ? 'Bỏ lưu' : 'Lưu phòng', 'ghost', () => keepRoom(id, tk, !r.saved));
-    if (r) btn('Xóa', 'danger', async () => {
-      const ask = r.atStake && r.you ? `Ván xếp hạng trong phòng "${b.textContent}" đang đánh dở. Xóa phòng được tính là bạn đầu hàng và bị trừ điểm. Vẫn xóa?`
-        : `Xóa hẳn phòng "${b.textContent}"? Đối thủ cũng sẽ không mở lại được phòng này.`;
-      if (!confirm(ask)) return;
-      if (await post(`/api/games/${id}/delete`, { token: tk }, 'Chưa xóa được phòng')) { forget(id); toast('Đã xóa phòng'); loadMe(); }
-    });
-    return row;
-  }
 
   // Số người online và các ván đang đánh mà người ngoài được xem.
   // Trình duyệt có thể còn giữ trang cũ sau khi game có bản mới. Máy chủ báo dấu của bản mới thì tải lại,
@@ -2222,61 +2312,6 @@
   }
 
   let recentKey = '', recentSeq = 0;
-  async function showRecent() {
-    const seq = ++recentSeq;
-    const ids = recentIds();
-    let rooms = null;
-    if (!ids.length) {
-      rooms = [];
-    } else {
-      const batch = await call('/api/peek', {
-        method: 'POST',
-        body: JSON.stringify({ rooms: ids.map(id => ({ id, token: localStorage.getItem('xq_' + id) || '' })) })
-      }).catch(() => null);
-      if (batch && batch.ok) {
-        const d = await batch.json().catch(() => null);
-        if (d && Array.isArray(d.rooms)) {
-          rooms = d.rooms.map(x => {
-            if (x.missing) { forget(x.id); return null; }
-            return { id: x.id, tk: localStorage.getItem('xq_' + x.id), r: x.ok ? x.r : null };
-          });
-        }
-      } else if (!batch) {
-        rooms = ['offline'];
-      }
-    }
-    // Máy chủ còn chạy bản cũ chưa có /api/peek thì hỏi từng phòng như trước.
-    if (rooms === null) {
-      rooms = await Promise.all(ids.map(async id => {
-        const tk = localStorage.getItem('xq_' + id);
-        const res = await call(`/api/games/${id}?peek=1${tk ? '&token=' + encodeURIComponent(tk) : ''}`, { cache: 'no-store' }).catch(() => null);
-        if (!res) return 'offline';
-        if (res.status === 404) { forget(id); return null; }
-        return { id, tk, r: res.ok ? await res.json().catch(() => null) : null };
-      }));
-    }
-    // Mất mạng, hoặc đã có lần hỏi mới hơn, thì giữ nguyên danh sách đang hiện.
-    if (seq !== recentSeq) return;
-    if (rooms.includes('offline')) {
-      if (!recentKey) $('recentList').textContent = 'Chưa nối được máy chủ, các phòng sẽ hiện lại khi có mạng.';
-      return;
-    }
-    const alive = rooms.filter(Boolean), key = JSON.stringify(alive);
-    if (key === recentKey) return;
-    recentKey = key;
-    $('recentList').replaceChildren(...(alive.length ? alive.map(roomRow) : ['Chưa có phòng nào.']));
-  }
-
-  async function showInvite() {
-    $('home').classList.remove('hidden');
-    show('recentBox', false); show('liveBox', false); show('guide', false);
-    show('lobbyBtn', true);
-    loadMe();
-    pickTab('tabEnter');
-    $('enterHint').textContent = 'Bạn được mời vào một phòng. Nhập tên phòng và mật khẩu mà người mời đã gửi.';
-    const r = await call('/api/games/' + gid, { cache: 'no-store' }).catch(() => null);
-    if (r && r.status === 404) $('enterHint').textContent = 'Phòng này không còn nữa. Hãy xin người mời link mới.';
-  }
 
   // Mỗi địa chỉ web giữ đăng nhập riêng, nên nhắc người mở thẳng trên máy chủ.
   if (['localhost', '127.0.0.1'].includes(location.hostname) && !SITE) {

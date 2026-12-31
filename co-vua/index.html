@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://nhunaru.github.io/co-vua/">
 <meta property="og:url" content="https://nhunaru.github.io/co-vua/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/sharevua.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "9365ab2af8a4";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "27a5dbadd2cf";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Vua Online","alternateName":["Co Vua Online","Chơi cờ vua online"],"description":"Chơi cờ vua online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
   /* Màu của trang đi theo kiểu bàn cờ đang chọn. l, d: ô sáng, ô tối. mv: ô vừa đi. go: nút chính. */
@@ -142,6 +142,7 @@
   .mv, .sel { background:var(--mv); }
   .sel { box-shadow:inset 0 0 0 calc(var(--b) * .005) rgba(20,25,20,.28); }
   .hint { background:rgba(74,144,226,.55); }
+  .pre { background:rgba(222,62,52,.68); } /* nước đặt trước */
   .chk { background:radial-gradient(circle, rgba(226,40,28,.95) 18%, rgba(226,40,28,.65) 48%, rgba(226,40,28,0) 72%); }
   .dot::after { content:""; position:absolute; inset:34%; border-radius:50%; background:rgba(20,25,20,.24); }
   .cap { border-radius:50%; border:calc(var(--b) * .0105) solid rgba(20,25,20,.24); }
@@ -209,8 +210,8 @@
   #chatForm { display:flex; gap:8px; margin-top:10px; }
   #chatForm .field { flex:1; min-width:0; }
   #chatForm .field input { margin:0; }
-  #paneChat label.check { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:var(--soft); cursor:pointer; }
-  #paneChat label.check input { width:18px; height:18px; margin:0; accent-color:var(--go); }
+  .info label.check { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:var(--soft); cursor:pointer; }
+  .info label.check input { width:18px; height:18px; margin:0; accent-color:var(--go); }
   .playbar { position:relative; z-index:2; display:flex; align-items:center; gap:5px; margin-top:10px; }
   .playbar .btn { flex:1 1 0; display:flex; align-items:center; justify-content:center; min-width:34px; height:42px; padding:0 4px; }
   .playbar #turnBtn { flex:0 0 auto; padding:0 9px; font-size:14px; }
@@ -530,7 +531,7 @@
       <p>Có ba cấp độ dễ, trung bình và khó. Ở hai mức dễ và trung bình có nút Gợi ý. Đánh xong thì xem lại được từng nước, kèm thanh chấm điểm và nước tốt nhất.</p>
     </details>
     <details><summary>Đánh xếp hạng</summary>
-      <p>Dùng chung hồ sơ với cờ tướng, nhưng điểm và bảng xếp hạng cờ vua tính riêng. Có 10 bậc, từ Đồng trở lên.</p>
+      <p>Dùng chung hồ sơ với cờ tướng, nhưng điểm và bảng xếp hạng cờ vua tính riêng. Có 10 danh hiệu, từ Tập Sự lên tới Vua Cờ.</p>
     </details>
   </div>
 </section>
@@ -635,6 +636,7 @@
         <input id="vol" type="range" min="0" max="100" step="5">
         <button class="btn ghost" id="soundBtn" type="button"></button>
       </div>
+      <label class="check" id="preBox"><input type="checkbox" id="preOn">Cho đặt trước nước đi khi chờ đối thủ</label>
       <div class="foot" id="foot"></div>
     </div>
     <div class="playbar" id="playbar">
@@ -649,6 +651,7 @@
     </div>
     <div class="act">
       <button class="btn hidden" id="againBtn2" type="button">Ván mới</button>
+      <button class="btn ghost hidden" id="pgnBtn" type="button" title="Chép các nước đi theo chuẩn PGN để dán vào trang cờ khác">Chép ván cờ</button>
       <button class="btn ghost hidden" id="hintBtn" type="button">Gợi ý</button>
       <button class="btn ghost hidden" id="undoBtn" type="button">Xin đi lại</button>
       <button class="btn ghost hidden" id="drawBtn" type="button">Xin hòa</button>
@@ -733,7 +736,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="../rules.js?v=10"></script>
-<script src="../chess.js?v=2"></script>
+<script src="../chess.js?v=3"></script>
 <script>
 (function () {
   const R = XQRules;
@@ -741,26 +744,16 @@
   const NAME = V.NAMES;
   const REASON = { checkmate:'chiếu bí', timeout:'hết giờ', resign:'đầu hàng', stalemate:'hết nước đi', material:'không đủ quân chiếu bí', fifty:'50 nước không ăn quân', threefold:'lặp thế cờ ba lần', agreed:'hai bên đồng ý', timeoutdraw:'hết giờ, đối thủ không đủ quân' };
   const $ = s => document.getElementById(s);
-  const qs = new URLSearchParams(location.search);
-  // Mã phòng lấy từ link nên phải đúng dạng máy chủ tạo ra thì mới dùng.
-  const validId = id => typeof id === 'string' && /^[0-9a-f]{12}$/.test(id);
-  const gid = validId(qs.get('g')) ? qs.get('g') : null;
+  // Các hàm dùng chung cho index.html (cờ tướng) và co-vua.html (cờ vua). trang.js chèn nguyên văn tệp này vào giữa phần script của mỗi trang,
+  // nên ở đây dùng thẳng được các biến của trang (S, me, token, gid, R, $...). Chỉ để hàm, không để biến. Hàm nào hai trang làm khác nhau thì để ở từng trang.
 
-  let S = null, me = null, token = null, offset = 0, selected = -1, targets = [], lastKey = '', lastBoardKey = '';
-  let reqSeq = 0, shownSeq = 0, lastRefreshAt = 0, lastLobbyAt = 0, pushTimer = 0;
-  if (gid) token = localStorage.getItem('xq_' + gid);
-  const WATCH = !!gid && !token && qs.has('xem'); // chỉ xem ván của người khác
-
-  // Trang đặt trên GitHub (XQ_SITE do github.js ghi vào) hỏi server.json xem máy chủ đang ở đâu.
-  // Mở thẳng từ máy chủ thì API rỗng, gọi như bình thường.
-  const SITE = window.XQ_SITE || null;
-  let API = SITE ? null : '', lastApi = '', finding = null, askedAt = 0, useWs = false;
   async function readLink(src, headers) {
     try {
       const r = await fetch(src, { cache: 'no-store', headers, signal: AbortSignal.timeout(8000) });
       return r.ok ? (await r.json()).url || null : null;
     } catch (e) { return null; }
   }
+
   async function alive(url) {
     try {
       const r = await fetch(url + '/api/ping', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
@@ -769,30 +762,7 @@
       return d.game === 'xiangqi';
     } catch (e) { return false; }
   }
-  function findServer() {
-    return finding || (finding = (async () => {
-      let url = await readLink('../server.json?t=' + Date.now());
-      let ok = !!url && await alive(url);
-      // Trang GitHub cập nhật chậm vài phút, nên hỏi thẳng kho. Kho chỉ cho hỏi 60 lần mỗi giờ.
-      if (!ok && Date.now() - askedAt > 120000) {
-        askedAt = Date.now();
-        url = await readLink(SITE.api, { Accept: 'application/vnd.github.raw+json' });
-        ok = !!url && await alive(url);
-      }
-      const back = ok && !$('offBar').classList.contains('hidden');
-      API = ok ? url : null;
-      if (ok) lastApi = url;
-      show('offBar', !ok);
-      setTimeout(() => { finding = null; }, ok ? 0 : 5000);
-      if (!ok) setTimeout(() => { if (API === null) findServer(); }, 15000);
-      if (back && !gid) loadMe();
-      return ok;
-    })());
-  }
-  // Máy chủ trên Cloudflare giới hạn số lượt gọi mỗi ngày, nên trang giữ sẵn một đường nối và gửi mọi yêu cầu qua đó.
-  // Mạng nào chặn kiểu nối này thì tạm gọi từng lượt như bình thường.
-  let sock = null, opening = null, noWsUntil = 0, sockSeq = 0;
-  const waits = new Map();
+
   function openSock() {
     if (sock && sock.readyState === 1) return Promise.resolve(sock);
     return opening || (opening = new Promise((ok, no) => {
@@ -818,6 +788,7 @@
       };
     }).finally(() => { opening = null; }));
   }
+
   function ask(s, path, opt = {}) {
     const i = ++sockSeq;
     return new Promise((ok, no) => {
@@ -832,6 +803,7 @@
       }
     });
   }
+
   // Mọi yêu cầu tới máy chủ đi qua đây.
   async function call(path, opt) {
     if (API === null && !(await findServer())) throw new Error('offline');
@@ -845,17 +817,11 @@
     } catch (e) { if (SITE) API = null; throw e; }
   }
 
-  // Bên Đen ngồi phía dưới thì xoay bàn để quân của mình luôn ở dưới. Người xem thì tự chọn nhìn từ phía nào.
-  let fromBlack = !!gid && sessionStorage.getItem('xq_side_' + gid) === 'black';
-  const flip = () => (me ? me === 'black' : fromBlack);
-  const map = d => (flip() ? 63 - d : d); // đổi giữa ô trên màn hình và ô thật
-  const isRedCh = V.isWhite;
-  const px = x => x * 12.5 + '%';
-
   function fmt(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
+
   function remain(side) {
     let t = S.clocks[side];
     if (S.status === 'playing' && !S.paused && S.redTurn === (side === 'red')) t -= (Date.now() + offset - S.lastTick);
@@ -868,9 +834,341 @@
     clearTimeout(toast._h); toast._h = setTimeout(() => t.style.display = 'none', 2600);
   }
 
+  function play(name, delay = 0, rate = 1) { // rate dưới 1 thì tiếng trầm và chậm hơn
+    if (!soundOn || !ac || ac.state !== 'running' || !clips[name]) return;
+    const src = ac.createBufferSource();
+    src.buffer = clips[name];
+    src.playbackRate.value = rate;
+    src.connect(master);
+    src.start(ac.currentTime + delay);
+    playing.add(src);
+    src.onended = () => playing.delete(src);
+  }
+
+  // Sang ván mới thì ngắt nhạc và lời trêu còn dở của ván trước.
+  function hush() { for (const s of playing) s.stop(); }
+
+  function drawSound() {
+    $('soundBtn').textContent = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
+    $('vol').value = soundOn ? volume : 0;
+    if (master) master.gain.value = (volume / 100) ** 2; // tai nghe theo cấp số nhân
+  }
+
+  function setSound(on, v) {
+    soundOn = on; volume = v;
+    localStorage.setItem('xq_sound', on ? 'on' : 'off');
+    localStorage.setItem('xq_vol', v);
+    drawSound();
+  }
+
+  function face(img, p, none, side = '') {
+    const id = p && p.avatar && !broken.has(p.avatar) ? p.avatar : null;
+    const src = !id ? none : Object.hasOwn(R.AVATARS, id) ? avaPic(id) : `${API === null ? lastApi : API}/api/avatar/${id}.jpg`;
+    img.classList.toggle('photo', !!id);
+    for (const s of ['red', 'black']) img.classList.toggle(s, !!id && s === side);
+    img.onerror = id ? () => { broken.add(id); face(img, p, none, side); } : null;
+    if (img.getAttribute('src') !== src) img.src = src;
+  }
+
+  function takeChat(list, prev) {
+    // Đổi bên ở ván mới thì tin cũ vẫn thuộc về người đã nhắn.
+    if (prev && (S.round - prev.round) % 2) for (const c of talk) if (c.by) c.by = foeOf(c.by);
+    const fresh = (list || []).filter(c => c.n > lastTalk);
+    if (!fresh.length) { if (!prev || prev.round !== S.round) drawChat(); return; }
+    lastTalk = fresh[fresh.length - 1].n;
+    if (me && fresh.some(c => c.by === me)) chatEnd = true; // mình vừa nhắn thì phải thấy tin của mình
+    talk = [...talk, ...fresh].slice(-200);
+    drawChat();
+    if (!prev) return; // vừa mở trang thì không diễn lại tin cũ
+    const news = fresh.filter(c => !(me && c.by === me)), seen = chatOff ? [] : news;
+    if (seen.length && $('paneChat').classList.contains('hidden')) unread += seen.length;
+    drawUnread();
+    if (seen.length) pop();
+    for (const c of chatOff ? fresh.filter(c => me && c.by === me) : fresh) c.by ? sayBubble(c) : flyEmoji(c.text);
+  }
+
+  function drawUnread() { show('unread', unread > 0); $('unread').textContent = unread > 9 ? '9+' : unread; }
+
+  function sayBubble(c) {
+    const pl = $((c.by === 'black') === flip() ? 'plBottom' : 'plTop'), old = pl.querySelector('.bubble');
+    if (old) old.remove();
+    const b = document.createElement('div'), s = document.createElement('span');
+    b.className = 'bubble' + (isEmo(c.text) ? ' emo' : '');
+    s.textContent = c.text;
+    b.append(s); pl.append(b);
+    setTimeout(() => b.remove(), 5000);
+  }
+
+  function flyEmoji(t) {
+    if ($('boardwrap').querySelectorAll('.fly').length > 12) return;
+    const e = document.createElement('span');
+    e.className = 'fly'; e.textContent = t; e.style.left = 8 + Math.random() * 76 + '%';
+    $('boardwrap').append(e);
+    setTimeout(() => e.remove(), 2600);
+  }
+
+  // Tiếng báo có tin, một nốt ngắn.
+  function pop() {
+    if (!soundOn || !ac || ac.state !== 'running') return;
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(930, t + .09);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + .22);
+  }
+
+  async function sendChat(text) {
+    const d = await post(`/api/games/${gid}/chat`, { token, text, profile: myKey() }, 'Chưa gửi được tin nhắn');
+    if (d) refresh();
+    return !!d;
+  }
+
+  function againNote() {
+    if (!me) return '';
+    const foe = foeOf(me);
+    if (S.rematch[foe]) return 'Đối thủ muốn chơi ván mới, bấm Ván mới để vào ngay.';
+    if (!S.here[foe]) return 'Đối thủ đã rời phòng.';
+    return S.rematch[me] ? 'Ván mới sẽ bắt đầu khi đối thủ cũng bấm Ván mới.' : '';
+  }
+
+  function updateClocks() {
+    if (S && S.rest) $('restLeft').textContent = S.rest.until ? `Tự chạy tiếp sau ${fmt(S.rest.until - Date.now() - offset)}` : '';
+    if (!S) return;
+    const topSide = flip() ? 'red' : 'black';
+    const botSide = flip() ? 'black' : 'red';
+    for (const [id, side] of [['clockTop', topSide], ['clockBottom', botSide]]) {
+      const el = $(id);
+      const ms = remain(side);
+      el.textContent = S.seats[side] || S.status !== 'waiting' ? fmt(ms) : '--:--';
+      el.classList.toggle('low', ms > 0 && ms < 10000 && S.status === 'playing');
+    }
+    if (S.status === 'playing' && remain(S.redTurn ? 'red' : 'black') === 0) refresh();
+  }
+
+  // Gửi yêu cầu POST. Báo lỗi bằng toast và trả về null nếu không thành công.
+  async function post(url, body, failMsg) {
+    try {
+      const r = await call(url, { method: 'POST', body: JSON.stringify(body) });
+      const d = await r.json();
+      if (r.ok) return d;
+      toast(d.error || failMsg);
+    } catch (e) {
+      toast(failMsg + '. Hãy kiểm tra mạng và thử lại.');
+    }
+    return null;
+  }
+
+  async function sendUndo(action) {
+    const d = await post(`/api/games/${gid}/undo`, { token, action }, 'Chưa gửi được yêu cầu đi lại');
+    if (d && action === 'ask' && !d.bot) toast('Đã gửi yêu cầu đi lại cho đối thủ');
+    if (d && d.bot && typeof d.bot.undos === 'number') toast(d.bot.undos ? `Đã đi lại, ván này còn ${d.bot.undos} lần` : 'Đã đi lại, ván này hết lượt đi lại rồi');
+    refresh();
+  }
+
+  async function sendRest(action) {
+    restDropped = action === 'cancel';
+    const d = await post(`/api/games/${gid}/rest`, { token, action }, 'Chưa gửi được yêu cầu tạm dừng');
+    if (d && action === 'ask' && d.restAsk) toast('Đã xin tạm dừng. Đồng hồ vẫn chạy tới khi đối thủ đồng ý');
+    refresh();
+  }
+
+  function pickPane(tab) {
+    for (const [t, pane] of Object.entries(PANES)) {
+      show(pane, t === tab);
+      $(t).setAttribute('aria-pressed', t === tab);
+    }
+    if (tab === 'gtMoves' && S) renderMoves();
+    if (tab === 'gtChat') { unread = 0; drawUnread(); chatDown(); }
+  }
+
+  function openEmo(on) { show('emoBox', on); $('emoBtn').setAttribute('aria-expanded', on); }
+
+  async function again() {
+    await post(`/api/games/${gid}/rematch`, { token }, 'Chưa gửi được yêu cầu chơi ván mới');
+    refresh();
+  }
+
+  async function keepRoom(id, tk, on) {
+    const d = await post(`/api/games/${id}/save`, { token: tk, on }, 'Chưa lưu được phòng');
+    if (d) toast(d.saved ? 'Đã lưu phòng' : 'Đã bỏ lưu, phòng sẽ tự xóa khi chơi xong và cả hai rời đi');
+  }
+
+  // Cắt ảnh thành hình vuông ở giữa, thu nhỏ còn 256 điểm rồi đổi sang JPEG, nên ảnh chụp nặng mấy cũng gửi nhanh.
+  async function shrink(file) {
+    const url = URL.createObjectURL(file), img = new Image(), cv = document.createElement('canvas');
+    try {
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+      const w = img.naturalWidth, h = img.naturalHeight, a = Math.min(w, h), c = cv.getContext('2d');
+      cv.width = cv.height = 256;
+      c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 256, 256);
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(img, (w - a) / 2, (h - a) / 2, a, a, 0, 0, 256, 256);
+      for (const q of [.88, .7, .5]) {
+        const data = cv.toDataURL('image/jpeg', q).split(',')[1];
+        if (data.length < 70000) return data;
+      }
+    } finally { URL.revokeObjectURL(url); }
+    throw new Error('ảnh nặng quá');
+  }
+
+  function openAva(on) { show('avaBox', on); $('avaOpen').setAttribute('aria-expanded', on); }
+
+  function newToken() {
+    return [...crypto.getRandomValues(new Uint8Array(16))].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function pickTab(tab) {
+    for (const [t, form] of Object.entries(TABS)) {
+      show(form, t === tab);
+      $(t).setAttribute('aria-pressed', t === tab);
+    }
+  }
+
+  function drawKind() {
+    const [min, inc] = R.QUICK[new FormData($('matchForm')).get('kind')];
+    $('matchClock').textContent = `Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
+  }
+
+  function drawHunt() {
+    show('matchPick', !hunt); show('matchWait', !!hunt);
+    if (!hunt) return;
+    const sec = Math.floor((Date.now() - hunt.since) / 1000);
+    $('matchTime').textContent = `Đang tìm đối thủ… ${fmt(sec * 1000)}`;
+    $('matchHint').textContent = sec < 30 ? 'Cứ để trang này mở, có người là vào ván ngay.'
+      : 'Chưa có ai đang tìm cùng loại ván. Bạn có thể chờ tiếp, đánh với máy, hoặc tạo phòng rồi gửi link cho bạn bè.';
+  }
+
+  function roomRow({ id, tk, r }) {
+    const row = document.createElement('div'), a = document.createElement('a');
+    const b = document.createElement('b'), small = document.createElement('small');
+    row.className = 'room';
+    a.href = '?g=' + id;
+    b.textContent = (r && r.name) || localStorage.getItem('xq_name_' + id) || 'Phòng ' + id;
+    small.textContent = !r ? 'Cần nhập lại tên phòng và mật khẩu'
+      : (r.ranked ? 'Xếp hạng. ' : '') + ROOM_STATE[r.status] + (r.saved ? ', đã lưu' : r.status === 'over' ? ', sẽ tự xóa' : '');
+    a.append(b, small);
+    row.append(a);
+    const btn = (label, cls, run) => {
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'btn ' + cls; x.textContent = label;
+      x.addEventListener('click', async () => { x.disabled = true; await run(); x.disabled = false; showRecent(); });
+      row.append(x);
+    };
+    if (r && r.you) btn(r.saved ? 'Bỏ lưu' : 'Lưu phòng', 'ghost', () => keepRoom(id, tk, !r.saved));
+    if (r) btn('Xóa', 'danger', async () => {
+      const ask = r.atStake && r.you ? `Ván xếp hạng trong phòng "${b.textContent}" đang đánh dở. Xóa phòng được tính là bạn đầu hàng và bị trừ điểm. Vẫn xóa?`
+        : `Xóa hẳn phòng "${b.textContent}"? Đối thủ cũng sẽ không mở lại được phòng này.`;
+      if (!confirm(ask)) return;
+      if (await post(`/api/games/${id}/delete`, { token: tk }, 'Chưa xóa được phòng')) { forget(id); toast('Đã xóa phòng'); loadMe(); }
+    });
+    return row;
+  }
+
+  async function showRecent() {
+    const seq = ++recentSeq;
+    const ids = recentIds();
+    let rooms = null;
+    if (!ids.length) {
+      rooms = [];
+    } else {
+      const batch = await call('/api/peek', {
+        method: 'POST',
+        body: JSON.stringify({ rooms: ids.map(id => ({ id, token: localStorage.getItem('xq_' + id) || '' })) })
+      }).catch(() => null);
+      if (batch && batch.ok) {
+        const d = await batch.json().catch(() => null);
+        if (d && Array.isArray(d.rooms)) {
+          rooms = d.rooms.map(x => {
+            if (x.missing) { forget(x.id); return null; }
+            return { id: x.id, tk: localStorage.getItem('xq_' + x.id), r: x.ok ? x.r : null };
+          });
+        }
+      } else if (!batch) {
+        rooms = ['offline'];
+      }
+    }
+    // Máy chủ còn chạy bản cũ chưa có /api/peek thì hỏi từng phòng như trước.
+    if (rooms === null) {
+      rooms = await Promise.all(ids.map(async id => {
+        const tk = localStorage.getItem('xq_' + id);
+        const res = await call(`/api/games/${id}?peek=1${tk ? '&token=' + encodeURIComponent(tk) : ''}`, { cache: 'no-store' }).catch(() => null);
+        if (!res) return 'offline';
+        if (res.status === 404) { forget(id); return null; }
+        return { id, tk, r: res.ok ? await res.json().catch(() => null) : null };
+      }));
+    }
+    // Mất mạng, hoặc đã có lần hỏi mới hơn, thì giữ nguyên danh sách đang hiện.
+    if (seq !== recentSeq) return;
+    if (rooms.includes('offline')) {
+      if (!recentKey) $('recentList').textContent = 'Chưa nối được máy chủ, các phòng sẽ hiện lại khi có mạng.';
+      return;
+    }
+    const alive = rooms.filter(Boolean), key = JSON.stringify(alive);
+    if (key === recentKey) return;
+    recentKey = key;
+    $('recentList').replaceChildren(...(alive.length ? alive.map(roomRow) : ['Chưa có phòng nào.']));
+  }
+
+  async function showInvite() {
+    $('home').classList.remove('hidden');
+    show('recentBox', false); show('liveBox', false); show('guide', false);
+    show('lobbyBtn', true);
+    loadMe();
+    pickTab('tabEnter');
+    $('enterHint').textContent = 'Bạn được mời vào một phòng. Nhập tên phòng và mật khẩu mà người mời đã gửi.';
+    const r = await call('/api/games/' + gid, { cache: 'no-store' }).catch(() => null);
+    if (r && r.status === 404) $('enterHint').textContent = 'Phòng này không còn nữa. Hãy xin người mời link mới.';
+  }
+
+  const qs = new URLSearchParams(location.search);
+  // Mã phòng lấy từ link nên phải đúng dạng máy chủ tạo ra thì mới dùng.
+  const validId = id => typeof id === 'string' && /^[0-9a-f]{12}$/.test(id);
+  const gid = validId(qs.get('g')) ? qs.get('g') : null;
+
+  let S = null, me = null, token = null, offset = 0, selected = -1, targets = [], lastKey = '', lastBoardKey = '';
+  let reqSeq = 0, shownSeq = 0, lastRefreshAt = 0, lastLobbyAt = 0, pushTimer = 0;
+  if (gid) token = localStorage.getItem('xq_' + gid);
+  const WATCH = !!gid && !token && qs.has('xem'); // chỉ xem ván của người khác
+
+  // Trang đặt trên GitHub (XQ_SITE do github.js ghi vào) hỏi server.json xem máy chủ đang ở đâu.
+  // Mở thẳng từ máy chủ thì API rỗng, gọi như bình thường.
+  const SITE = window.XQ_SITE || null;
+  let API = SITE ? null : '', lastApi = '', finding = null, askedAt = 0, useWs = false;
+  function findServer() {
+    return finding || (finding = (async () => {
+      let url = await readLink('../server.json?t=' + Date.now());
+      let ok = !!url && await alive(url);
+      // Trang GitHub cập nhật chậm vài phút, nên hỏi thẳng kho. Kho chỉ cho hỏi 60 lần mỗi giờ.
+      if (!ok && Date.now() - askedAt > 120000) {
+        askedAt = Date.now();
+        url = await readLink(SITE.api, { Accept: 'application/vnd.github.raw+json' });
+        ok = !!url && await alive(url);
+      }
+      const back = ok && !$('offBar').classList.contains('hidden');
+      API = ok ? url : null;
+      if (ok) lastApi = url;
+      show('offBar', !ok);
+      setTimeout(() => { finding = null; }, ok ? 0 : 5000);
+      if (!ok) setTimeout(() => { if (API === null) findServer(); }, 15000);
+      if (back && !gid) loadMe();
+      return ok;
+    })());
+  }
+  // Máy chủ trên Cloudflare giới hạn số lượt gọi mỗi ngày, nên trang giữ sẵn một đường nối và gửi mọi yêu cầu qua đó.
+  // Mạng nào chặn kiểu nối này thì tạm gọi từng lượt như bình thường.
+  let sock = null, opening = null, noWsUntil = 0, sockSeq = 0;
+  const waits = new Map();
+
+  // Bên Đen ngồi phía dưới thì xoay bàn để quân của mình luôn ở dưới. Người xem thì tự chọn nhìn từ phía nào.
+  let fromBlack = !!gid && sessionStorage.getItem('xq_side_' + gid) === 'black';
+  const flip = () => (me ? me === 'black' : fromBlack);
+  const map = d => (flip() ? 63 - d : d); // đổi giữa ô trên màn hình và ô thật
+  const isRedCh = V.isWhite;
+  const px = x => x * 12.5 + '%';
+
   // Xem lại nước đã đi: past là số nước của thế cờ đang xem, null là đang xem thế cờ hiện tại.
   // sent là nước vừa đi mà máy chủ chưa trả lời, hiện luôn lên bàn để không phải chờ mạng.
   let past = null, gone = false, line = { key: null }, sent = null, drag = null, late = false, hint = null, drawnMoves = -1, heard = -1, noSlide = -1;
+  let pre = null; // nước đặt trước: at là số nước lúc đặt, mv là nước sẽ đi ngay khi tới lượt
   // Thế cờ sau từng nước và ký hiệu từng nước, tính lại khi danh sách nước đi thay đổi.
   function history() {
     const moves = sent && sent.at === S.moves.length ? [...S.moves, sent.mv] : S.moves, key = JSON.stringify(moves);
@@ -893,9 +1191,9 @@
     const was = shown().n, all = history().moves.length;
     n = Math.max(0, Math.min(all, n));
     past = n === all ? null : n;
-    selected = -1; targets = []; closePromo();
+    selected = -1; targets = []; pre = null; closePromo();
     show('endBox', false);
-    if (n === was + 1) play('place');
+    if (n === was + 1) playMove(n);
     render();
   }
   function renderPast() {
@@ -965,19 +1263,23 @@
 
   // Bàn đang sống: đến lượt mình và đang xem thế cờ hiện tại.
   const canPlay = () => !!(S && me && S.status === 'playing' && !S.paused && past === null && !sent && S.redTurn === (me === 'red'));
+  // Đang chờ đối thủ đi, được đặt trước một nước.
+  const canPre = () => !!(preOn && S && me && S.status === 'playing' && !S.paused && past === null && !sent && S.redTurn !== (me === 'red'));
 
   const sprites = new Map(); // ô -> hình quân đang nằm ở đó, dùng lại để bàn cờ không chớp
   function render() {
     if (drag && drag.on) { late = true; return; } // đang kéo quân thì đợi thả tay rồi vẽ
-    const { st, n, last } = shown(), live = canPlay();
+    const { st, n, last } = shown(), live = canPlay() || canPre();
     drawNames();
     const marks = [], mark = (cls, i) => { const e = document.createElement('div'); e.className = cls; Object.assign(e.style, at8(i)); marks.push(e); return e; };
     if (last) { mark('mv', last[0]); mark('mv', last[1]); }
     if (hint && hint.n === n && past === null) { mark('hint', hint.mv[0]); mark('hint', hint.mv[1]); }
+    if (pre && past === null) { mark('pre', pre.mv[0]); mark('pre', pre.mv[1]); }
     if (selected >= 0) mark('sel', selected);
     if (V.inCheck(st)) mark('chk', st.b.indexOf(st.white ? 'K' : 'k'));
     $('marks').replaceChildren(...marks);
-    $('hints').replaceChildren(...[...new Set(targets.map(m => m[1]))].map(i => {
+    // Kéo quân thì đặt trước được cả nước ăn lại vào ô đang có quân mình, nhưng không chấm ô đó cho đỡ rối.
+    $('hints').replaceChildren(...[...new Set(targets.map(m => m[1]))].filter(i => st.b[i] === '.' || V.isWhite(st.b[i]) !== (me === 'red')).map(i => {
       const e = document.createElement('div');
       e.className = st.b[i] !== '.' ? 'cap' : 'dot';
       return Object.assign(e.style, at8(i)), e;
@@ -1024,7 +1326,7 @@
     renderPast(); // sau cùng, vì danh sách nước đi cần biết khung còn cao bao nhiêu mới cuộn đúng chỗ
   }
 
-  const inCheckNow = () => V.inCheck(V.replay(S.moves).pop());
+  const inCheckNow = () => V.inCheck(history().states[S.moves.length]);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
 
   // Âm thanh. Trình duyệt chỉ cho phát sau khi người dùng đã chạm vào trang.
@@ -1052,27 +1354,13 @@
     }
     if (ac.state !== 'running') ac.resume().catch(() => {});
   }
-  function play(name, delay = 0) {
-    if (!soundOn || !ac || ac.state !== 'running' || !clips[name]) return;
-    const src = ac.createBufferSource();
-    src.buffer = clips[name];
-    src.connect(master);
-    src.start(ac.currentTime + delay);
-    playing.add(src);
-    src.onended = () => playing.delete(src);
-  }
-  // Sang ván mới thì ngắt nhạc và lời trêu còn dở của ván trước.
-  function hush() { for (const s of playing) s.stop(); }
-  function drawSound() {
-    $('soundBtn').textContent = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
-    $('vol').value = soundOn ? volume : 0;
-    if (master) master.gain.value = (volume / 100) ** 2; // tai nghe theo cấp số nhân
-  }
-  function setSound(on, v) {
-    soundOn = on; volume = v;
-    localStorage.setItem('xq_sound', on ? 'on' : 'off');
-    localStorage.setItem('xq_vol', v);
-    drawSound();
+  // Tiếng của nước thứ n: ăn quân thì hai tiếng dồn trầm hơn, nhập thành thì hai quân đặt lần lượt, phong cấp thì vút lên.
+  function playMove(n) {
+    const name = history().names[n - 1] || '';
+    if (name.startsWith('O-O')) { play('place'); play('place', .14, .92); }
+    else if (name.includes('=')) { play('place'); play('place', .1, 1.35); play('place', .2, 1.8); }
+    else if (name.includes('x')) { play('place', 0, 1.25); play('place', .055, .72); }
+    else play('place');
   }
   $('soundBtn').addEventListener('click', () => { setSound(!soundOn, volume); play('place'); });
   $('vol').addEventListener('input', () => { const v = +$('vol').value; setSound(v > 0, v || volume); });
@@ -1134,7 +1422,7 @@
       show('endBox', false);
       if (me && S.status === 'playing') toast(`Ván mới bắt đầu. Lần này bạn cầm quân ${me === 'red' ? 'Trắng, đi trước' : 'Đen, đi sau'}.`);
     }
-    if (prev && !newRound && S.moves.length > prev.moves.length && heard !== S.moves.length) play('place');
+    if (prev && !newRound && S.moves.length > prev.moves.length && heard !== S.moves.length) playMove(S.moves.length);
     heard = -1;
     if (S.status === 'over') {
       show('flash', false);
@@ -1210,8 +1498,8 @@
   let brain = null, job = null, jobSeq = 0;
   function think(moves, ms) {
     if (!brain) {
-      const at = f => JSON.stringify(new URL(f, location.href).href);
-      const src = `importScripts(${at('../chess.js?v=2')}, ${at('../chess-ai.js?v=1')});
+      // Lấy đúng số phiên bản ghi ở thẻ script của chess.js, để luật và máy không bao giờ lệch bản nhau.
+      const rules = document.querySelector('script[src*="chess.js"]').src, src = `importScripts(${JSON.stringify(rules)}, ${JSON.stringify(rules.replace('chess.js', 'chess-ai.js'))});
         onmessage = e => { const { i, moves, ms } = e.data, mv = ChessAI.pick(moves, { depth: 40, ms, noise: 0, slip: 0, study: 1 }); postMessage({ i, mv, score: ChessAI.pick.info.score }); };`;
       brain = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       brain.onmessage = e => { if (job && job.i === e.data.i) { const j = job; job = null; j.ok(e.data); } };
@@ -1228,14 +1516,16 @@
     const on = S.status === 'over';
     show('evalBar', on); show('judge', on);
     if (!on) { judged.clear(); return; }
-    const h = history(), n = shown().n, st = h.states[n], key = JSON.stringify(h.moves.slice(0, n)), end = n === h.moves.length ? V.status(h.moves) : { over: false };
+    const h = history(), n = shown().n, st = h.states[n], key = JSON.stringify(h.moves.slice(0, n)), last = n === h.moves.length, end = last ? h.end || (h.end = V.statusOf(h.states)) : { over: false };
     $('evalBar').classList.toggle('flip', flip());
     if (end.over) return drawJudge(end.winner ? (end.winner === 'red' ? 1e6 : -1e6) : 0, '');
+    // Ván dừng vì hết giờ, đầu hàng hoặc đồng ý hòa: thanh chấm điểm nói về thế cờ lúc đó, nên ghi kèm kết quả thật.
+    const why = last ? `Kết quả ${scoreText().replace('1/2-1/2', '½-½')} (${REASON[S.result.reason] || S.result.reason}). Thế cờ lúc dừng: ` : '';
     const tell = d => {
       const v = st.white ? d.score : -d.score, best = d.mv ? V.moveName(st, d.mv) : '';
       const abs = Math.abs(v), who = v > 0 ? 'Trắng' : 'Đen';
       const word = abs > 29000 ? `${who} chiếu bí được trong ${Math.ceil((30000 - abs) / 2)} nước.` : abs < 35 ? 'Thế cờ cân bằng.' : `${who} hơn khoảng ${(abs / 100).toFixed(1).replace('.', ',')} Tốt.`;
-      drawJudge(v, `${word} ${best ? 'Nước tốt nhất: ' + best + '.' : ''}`);
+      drawJudge(v, `${why}${why ? word.replace('Thế cờ cân', 'cân') : word} ${best ? 'Nước tốt nhất: ' + best + '.' : ''}`);
     };
     if (judged.has(key)) return tell(judged.get(key));
     $('judge').textContent = 'Đang chấm điểm thế cờ…';
@@ -1247,6 +1537,7 @@
       if (S && S.status === 'over' && JSON.stringify(history().moves.slice(0, shown().n)) === key) tell(d);
     }, 160);
   }
+  const scoreText = () => (!S.result.winner ? '1/2-1/2' : S.result.winner === 'red' ? '1-0' : '0-1');
   function drawJudge(v, text) {
     const part = 100 / (1 + Math.exp(-v / 260)), bar = $('evalBar'), b = bar.querySelector('b'), i = bar.querySelector('i'), abs = Math.abs(v);
     const pct = Math.max(2, Math.min(98, part)) + '%';
@@ -1274,37 +1565,12 @@
 
   // Ảnh đại diện nếu có, không thì hình none. Ảnh tải lỗi hoặc đã bị xóa thì quay về hình none.
   const broken = new Set(), avaPic = id => `../assets/ava${id}.webp?v=1`;
-  function face(img, p, none, side = '') {
-    const id = p && p.avatar && !broken.has(p.avatar) ? p.avatar : null;
-    const src = !id ? none : Object.hasOwn(R.AVATARS, id) ? avaPic(id) : `${API === null ? lastApi : API}/api/avatar/${id}.jpg`;
-    img.classList.toggle('photo', !!id);
-    for (const s of ['red', 'black']) img.classList.toggle(s, !!id && s === side);
-    img.onerror = id ? () => { broken.add(id); face(img, p, none, side); } : null;
-    if (img.getAttribute('src') !== src) img.src = src;
-  }
 
   // Trò chuyện trong ván. talk giữ các tin đã nhận, lastTalk là số của tin mới nhất.
   let talk = [], lastTalk = 0, unread = 0;
   let chatOff = localStorage.getItem('xq_chat') === 'off';
   $('chatOff').checked = chatOff;
   const isEmo = t => R.EMOJI.includes(t);
-  function takeChat(list, prev) {
-    // Đổi bên ở ván mới thì tin cũ vẫn thuộc về người đã nhắn.
-    if (prev && (S.round - prev.round) % 2) for (const c of talk) if (c.by) c.by = foeOf(c.by);
-    const fresh = (list || []).filter(c => c.n > lastTalk);
-    if (!fresh.length) { if (!prev || prev.round !== S.round) drawChat(); return; }
-    lastTalk = fresh[fresh.length - 1].n;
-    if (me && fresh.some(c => c.by === me)) chatEnd = true; // mình vừa nhắn thì phải thấy tin của mình
-    talk = [...talk, ...fresh].slice(-200);
-    drawChat();
-    if (!prev) return; // vừa mở trang thì không diễn lại tin cũ
-    const news = fresh.filter(c => !(me && c.by === me)), seen = chatOff ? [] : news;
-    if (seen.length && $('paneChat').classList.contains('hidden')) unread += seen.length;
-    drawUnread();
-    if (seen.length) pop();
-    for (const c of chatOff ? fresh.filter(c => me && c.by === me) : fresh) c.by ? sayBubble(c) : flyEmoji(c.text);
-  }
-  function drawUnread() { show('unread', unread > 0); $('unread').textContent = unread > 9 ? '9+' : unread; }
   // Đang ở cuối thì luôn bám theo tin mới, kể cả khi khung chat bị thấp đi vì hiện thêm nút. Chỉ thôi bám khi người dùng tự cuộn lên.
   let chatEnd = true, chatH = 0;
   const chatDown = () => { chatEnd = true; $('chatList').scrollTop = $('chatList').scrollHeight; };
@@ -1326,35 +1592,6 @@
     }));
     if (!list.length) box.replaceChildren(Object.assign(document.createElement('p'), { className: 'note', textContent: chatOff ? 'Bạn đang ẩn tin nhắn của người khác.' : 'Chưa có tin nhắn nào.' }));
     if (chatEnd) chatDown();
-  }
-  function sayBubble(c) {
-    const pl = $((c.by === 'black') === flip() ? 'plBottom' : 'plTop'), old = pl.querySelector('.bubble');
-    if (old) old.remove();
-    const b = document.createElement('div'), s = document.createElement('span');
-    b.className = 'bubble' + (isEmo(c.text) ? ' emo' : '');
-    s.textContent = c.text;
-    b.append(s); pl.append(b);
-    setTimeout(() => b.remove(), 5000);
-  }
-  function flyEmoji(t) {
-    if ($('boardwrap').querySelectorAll('.fly').length > 12) return;
-    const e = document.createElement('span');
-    e.className = 'fly'; e.textContent = t; e.style.left = 8 + Math.random() * 76 + '%';
-    $('boardwrap').append(e);
-    setTimeout(() => e.remove(), 2600);
-  }
-  // Tiếng báo có tin, một nốt ngắn.
-  function pop() {
-    if (!soundOn || !ac || ac.state !== 'running') return;
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(930, t + .09);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + .22);
-  }
-  async function sendChat(text) {
-    const d = await post(`/api/games/${gid}/chat`, { token, text, profile: myKey() }, 'Chưa gửi được tin nhắn');
-    if (d) refresh();
-    return !!d;
   }
 
   const badge = i => `../assets/rankv${'abcdefghij'[i]}.svg?v=2`;
@@ -1409,13 +1646,6 @@
   }
 
   const foeOf = side => (side === 'red' ? 'black' : 'red');
-  function againNote() {
-    if (!me) return '';
-    const foe = foeOf(me);
-    if (S.rematch[foe]) return 'Đối thủ muốn chơi ván mới, bấm Ván mới để vào ngay.';
-    if (!S.here[foe]) return 'Đối thủ đã rời phòng.';
-    return S.rematch[me] ? 'Ván mới sẽ bắt đầu khi đối thủ cũng bấm Ván mới.' : '';
-  }
 
   const botName = b => 'Máy ' + R.BOT.names[b.level];
   const isBot = side => !!S.bot && S.bot.side === side;
@@ -1460,6 +1690,7 @@
     } else if (S.status === 'playing') {
       const mine = canPlay() || (me && !sent && S.redTurn === (me === 'red')), check = inCheckNow();
       if (me && S.undo && S.undo.by === me) msg = 'Đang chờ đối thủ đồng ý cho bạn đi lại.';
+      else if (pre) msg = `Đã đặt trước ${NAME[history().states[S.moves.length].b[pre.mv[0]].toLowerCase()]} ${V.sqName(pre.mv[0])} đi ${V.sqName(pre.mv[1])}. Bấm vào bàn cờ để bỏ.`;
       else if (mine) msg = check ? 'Bạn đang bị chiếu! Hãy đỡ chiếu.' : 'Đến lượt bạn';
       else if (me && S.bot) msg = check ? 'Bạn đang chiếu Vua. Chờ máy đỡ.' : 'Máy đang nghĩ…';
       else if (me) msg = check ? 'Bạn đang chiếu Vua. Chờ đối thủ đỡ.' : 'Đang chờ đối thủ đi nước.';
@@ -1482,6 +1713,8 @@
     show('eyes', S.watchers > (me ? 0 : 1));
     $('shareBtn').textContent = WATCH ? 'Sao chép link xem' : 'Sao chép link mời';
     show('againBtn', over && me);
+    show('pgnBtn', over && S.moves.length);
+    show('preBox', !!me);
     show('againBtn2', over && me);
     show('againNote', over && againNote());
     $('againNote').textContent = over ? againNote() : '';
@@ -1537,20 +1770,6 @@
       : S.bot ? 'Máy không biết trả lời. Người xem ở sảnh đọc được những gì bạn nhắn.'
       : S.canWatch ? 'Người xem ở sảnh cũng đọc được những gì bạn nhắn.' : 'Chỉ người trong phòng này đọc được.';
     updateClocks();
-  }
-
-  function updateClocks() {
-    if (S && S.rest) $('restLeft').textContent = S.rest.until ? `Tự chạy tiếp sau ${fmt(S.rest.until - Date.now() - offset)}` : '';
-    if (!S) return;
-    const topSide = flip() ? 'red' : 'black';
-    const botSide = flip() ? 'black' : 'red';
-    for (const [id, side] of [['clockTop', topSide], ['clockBottom', botSide]]) {
-      const el = $(id);
-      const ms = remain(side);
-      el.textContent = S.seats[side] || S.status !== 'waiting' ? fmt(ms) : '--:--';
-      el.classList.toggle('low', ms > 0 && ms < 10000 && S.status === 'playing');
-    }
-    if (S.status === 'playing' && remain(S.redTurn ? 'red' : 'black') === 0) refresh();
   }
 
   function recentIds() {
@@ -1627,7 +1846,14 @@
       S = s; me = s.you;
       if (sent && (s.moves.length !== sent.at || s.status !== 'playing')) sent = null;
       if (hint && hint.n !== s.moves.length) hint = null;
+      // Nước đặt trước chỉ dùng cho đúng nước kế tiếp. Đi lại, tạm dừng hay sang ván mới thì bỏ.
+      const ready = pre && s.moves.length === pre.at + 1 ? pre.mv : null, dropped = pre && !ready && (s.moves.length !== pre.at || s.status !== 'playing' || s.paused || prev.round !== s.round);
+      if (ready || dropped) pre = null;
       if ((prev && prev.board !== s.board) || s.status !== 'playing' || s.paused) { selected = -1; targets = []; closePromo(); }
+      if (drag && canPlay()) { // đối thủ vừa đi trong lúc mình đang cầm quân lên để đặt trước: giữ quân trên tay, thả ra là đi luôn
+        const st = history().states[s.moves.length];
+        if (V.isWhite(st.b[drag.i]) === (me === 'red') && st.b[drag.i] !== '.') { selected = drag.i; targets = V.legal(st).filter(m => m[0] === drag.i); }
+      }
       // Đang xem lại mà có người đi lại, hết ván hoặc sang ván mới thì về thế cờ hiện tại.
       if (prev && (prev.round !== s.round || prev.status !== s.status || s.moves.length < prev.moves.length || past >= s.moves.length)) past = null;
       const finalBoardKey = [s.version, s.status, s.you, s.redTurn, s.board, s.round, selected, targets.join(','), past, flip(), kieu].join('|');
@@ -1641,6 +1867,11 @@
       } else {
         updateClocks();
       }
+      if (dropped && !gone) render();
+      if (ready && canPlay()) { // không còn hợp lệ thì thôi, người chơi tự đi
+        const mv = V.legal(shown().st).find(m => V.sameMove(m, ready));
+        if (mv) sendMove(...mv); else toast('Nước đặt trước không đi được nữa');
+      }
       takeChat(s.chat, prev);
     } catch (e) {
       if (seq < shownSeq) return;
@@ -1649,24 +1880,11 @@
     }
   }
 
-  // Gửi yêu cầu POST. Báo lỗi bằng toast và trả về null nếu không thành công.
-  async function post(url, body, failMsg) {
-    try {
-      const r = await call(url, { method: 'POST', body: JSON.stringify(body) });
-      const d = await r.json();
-      if (r.ok) return d;
-      toast(d.error || failMsg);
-    } catch (e) {
-      toast(failMsg + '. Hãy kiểm tra mạng và thử lại.');
-    }
-    return null;
-  }
-
   async function sendMove(f, to, promo) {
     const at = S.moves.length;
     sent = { at, mv: promo ? [f, to, promo] : [f, to] };
     selected = -1; targets = []; hint = null;
-    play('place'); heard = at + 1;
+    playMove(at + 1); heard = at + 1;
     render();
     const d = await post(`/api/games/${gid}/move`, { token, from: f, to, promo }, 'Chưa gửi được nước đi');
     if (!d) { sent = null; drawnMoves = -1; render(); }
@@ -1694,7 +1912,7 @@
   function tryMove(f, to) {
     const fits = targets.filter(m => m[0] === f && m[1] === to);
     if (!fits.length) return false;
-    if (fits[0][2]) askPromo(f, to); else sendMove(f, to);
+    if (canPre()) { pre = { at: S.moves.length, mv: fits[0] }; selected = -1; targets = []; render(); } else if (fits[0][2]) askPromo(f, to); else sendMove(f, to);
     return true;
   }
   function squareAt(e) { // ô thật dưới con trỏ, -1 là ngoài bàn
@@ -1707,13 +1925,15 @@
     if (e.button || !S) return;
     if (!$('promo').classList.contains('hidden')) { closePromo(); selected = -1; targets = []; render(); return; }
     if (past !== null && S.status === 'playing') return goTo(history().moves.length);
-    if (!canPlay()) return;
+    const early = canPre();
+    if (!canPlay() && !early) return;
     const i = squareAt(e), st = shown().st;
     if (i < 0) return;
+    if (pre) { pre = null; render(); if (st.b[i] === '.' || V.isWhite(st.b[i]) !== (me === 'red')) return; }
     if (st.b[i] !== '.' && V.isWhite(st.b[i]) === (me === 'red')) {
       const again = selected === i;
       selected = i;
-      targets = V.legal(st).filter(m => m[0] === i);
+      targets = early ? V.aims(st, i) : V.legal(st).filter(m => m[0] === i);
       render();
       drag = { i, again, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, el: sprites.get(i) };
       return;
@@ -1741,13 +1961,21 @@
     d.el.classList.remove('drag');
     const to = drop ? squareAt(e) : -1;
     if (late) { late = false; }
-    if (to >= 0 && to !== d.i && canPlay() && selected === d.i) {
-      noSlide = history().moves.length + 1;
+    if (to >= 0 && to !== d.i && (canPlay() || canPre()) && selected === d.i) {
+      noSlide = canPre() ? -1 : history().moves.length + 1;
       if (tryMove(d.i, to)) return;
     }
     noSlide = -1;
     render();
   }
+  let preOn = localStorage.getItem('cv_pre') !== 'off';
+  $('preOn').checked = preOn;
+  $('preOn').addEventListener('change', () => {
+    preOn = $('preOn').checked;
+    localStorage.setItem('cv_pre', preOn ? 'on' : 'off');
+    pre = null; selected = -1; targets = [];
+    if (S) render();
+  });
   addEventListener('pointerup', e => endDrag(e, true));
   addEventListener('pointercancel', e => endDrag(e, false));
   $('board').addEventListener('dragstart', e => e.preventDefault());
@@ -1764,12 +1992,6 @@
   $('drawYes').addEventListener('click', () => sendDraw('accept'));
   $('drawNo').addEventListener('click', () => sendDraw('refuse'));
 
-  async function sendUndo(action) {
-    const d = await post(`/api/games/${gid}/undo`, { token, action }, 'Chưa gửi được yêu cầu đi lại');
-    if (d && action === 'ask' && !d.bot) toast('Đã gửi yêu cầu đi lại cho đối thủ');
-    if (d && d.bot && typeof d.bot.undos === 'number') toast(d.bot.undos ? `Đã đi lại, ván này còn ${d.bot.undos} lần` : 'Đã đi lại, ván này hết lượt đi lại rồi');
-    refresh();
-  }
   $('undoBtn').addEventListener('click', () => {
     // Lần đi lại đầu tiên làm mất điểm thưởng nên hỏi trước.
     if (S.bot && S.bot.prize && !confirm(`Đi lại thì thắng ván này sẽ không được cộng ${S.bot.prize} điểm nữa. Vẫn đi lại?`)) return;
@@ -1778,12 +2000,6 @@
   $('undoYes').addEventListener('click', () => sendUndo('accept'));
   $('undoNo').addEventListener('click', () => sendUndo('refuse'));
   let restDropped = false;
-  async function sendRest(action) {
-    restDropped = action === 'cancel';
-    const d = await post(`/api/games/${gid}/rest`, { token, action }, 'Chưa gửi được yêu cầu tạm dừng');
-    if (d && action === 'ask' && d.restAsk) toast('Đã xin tạm dừng. Đồng hồ vẫn chạy tới khi đối thủ đồng ý');
-    refresh();
-  }
   $('restBtn').addEventListener('click', () => sendRest(S.restAsk && S.restAsk.by === me ? 'cancel' : 'ask'));
   $('restYes').addEventListener('click', () => sendRest('accept'));
   $('restNo').addEventListener('click', () => sendRest('refuse'));
@@ -1791,14 +2007,6 @@
   $('endClose').addEventListener('click', () => { show('endBox', false); pickPane('gtMoves'); if (S.moves.length) goTo(S.moves.length); });
 
   const PANES = { gtMain: 'paneMain', gtMoves: 'paneMoves', gtChat: 'paneChat' };
-  function pickPane(tab) {
-    for (const [t, pane] of Object.entries(PANES)) {
-      show(pane, t === tab);
-      $(t).setAttribute('aria-pressed', t === tab);
-    }
-    if (tab === 'gtMoves' && S) renderMoves();
-    if (tab === 'gtChat') { unread = 0; drawUnread(); chatDown(); }
-  }
   for (const t of Object.keys(PANES)) $(t).addEventListener('click', () => pickPane(t));
 
   const STEPS = { stepFirst: () => 0, stepBack: () => shown().n - 1, stepNext: () => shown().n + 1, stepLast: () => history().moves.length };
@@ -1820,7 +2028,6 @@
     toast(`Đang nhìn từ phía ${fromBlack ? 'Đen' : 'Trắng'}`);
   });
 
-  function openEmo(on) { show('emoBox', on); $('emoBtn').setAttribute('aria-expanded', on); }
   $('emoBox').append(...R.EMOJI.map(t => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = t;
@@ -1858,23 +2065,26 @@
     catch (e) { toast(link); }
   });
 
+  // Chép ván đã xong theo chuẩn PGN.
+  $('pgnBtn').addEventListener('click', async () => {
+    const who = side => (S.players[side] ? S.players[side].name : isBot(side) ? botName(S.bot) : 'Khách'), d = new Date(S.lastTick || Date.now()); // lúc đi nước cuối
+    const text = V.pgn(S.moves, {
+      Event: S.name || 'Cờ Vua Online', Site: location.origin + location.pathname, Date: [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('.'), Round: S.round + 1,
+      White: who('red'), Black: who('black'), TimeControl: `${S.minutes * 60}+${S.increment}`, Termination: REASON[S.result.reason] || S.result.reason
+    }, scoreText());
+    try { await navigator.clipboard.writeText(text); toast('Đã chép ván cờ. Dán vào trang cờ khác để phân tích'); }
+    catch (e) { toast('Trình duyệt không cho chép, hãy thử lại'); }
+  });
+
   $('resignBtn').addEventListener('click', async () => {
     if (!confirm('Bạn chắc chắn muốn đầu hàng?')) return;
     await post(`/api/games/${gid}/resign`, { token }, 'Chưa gửi được yêu cầu đầu hàng');
     refresh();
   });
 
-  async function again() {
-    await post(`/api/games/${gid}/rematch`, { token }, 'Chưa gửi được yêu cầu chơi ván mới');
-    refresh();
-  }
   $('againBtn').addEventListener('click', again);
   $('againBtn2').addEventListener('click', again);
 
-  async function keepRoom(id, tk, on) {
-    const d = await post(`/api/games/${id}/save`, { token: tk, on }, 'Chưa lưu được phòng');
-    if (d) toast(d.saved ? 'Đã lưu phòng' : 'Đã bỏ lưu, phòng sẽ tự xóa khi chơi xong và cả hai rời đi');
-  }
   for (const id of ['saveBtn', 'saveBtn2']) {
     $(id).addEventListener('click', async () => { await keepRoom(gid, token, !S.saved); refresh(); });
   }
@@ -1969,23 +2179,6 @@
   }
   $('meBar').addEventListener('click', () => showProfile(mine, true));
 
-  // Cắt ảnh thành hình vuông ở giữa, thu nhỏ còn 256 điểm rồi đổi sang JPEG, nên ảnh chụp nặng mấy cũng gửi nhanh.
-  async function shrink(file) {
-    const url = URL.createObjectURL(file), img = new Image(), cv = document.createElement('canvas');
-    try {
-      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
-      const w = img.naturalWidth, h = img.naturalHeight, a = Math.min(w, h), c = cv.getContext('2d');
-      cv.width = cv.height = 256;
-      c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 256, 256);
-      c.imageSmoothingQuality = 'high';
-      c.drawImage(img, (w - a) / 2, (h - a) / 2, a, a, 0, 0, 256, 256);
-      for (const q of [.88, .7, .5]) {
-        const data = cv.toDataURL('image/jpeg', q).split(',')[1];
-        if (data.length < 70000) return data;
-      }
-    } finally { URL.revokeObjectURL(url); }
-    throw new Error('ảnh nặng quá');
-  }
   // what là { pick: tên ảnh có sẵn } hoặc { image: ảnh tải lên, null là bỏ ảnh }.
   async function saveAvatar(what) {
     const d = await post('/api/avatar', { game: 'chess', profile: myKey(), ...what }, 'Chưa đổi được ảnh');
@@ -1996,7 +2189,6 @@
     toast(mine.avatar ? 'Đã đổi ảnh đại diện' : 'Đã bỏ ảnh đại diện');
     if (S) refresh();
   }
-  function openAva(on) { show('avaBox', on); $('avaOpen').setAttribute('aria-expanded', on); }
   $('pAva').addEventListener('click', () => { if ($('pAva').classList.contains('pick')) $('avaOpen').click(); });
   $('avaOpen').addEventListener('click', () => {
     if (!$('avaGrid').children.length) { // chỉ tải hình khi có người mở ra xem
@@ -2101,10 +2293,6 @@
     location.href = '?g=' + d.id;
   });
 
-  function newToken() {
-    return [...crypto.getRandomValues(new Uint8Array(16))].map(v => v.toString(16).padStart(2, '0')).join('');
-  }
-
   $('enterForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target), btn = e.target.querySelector('.btn');
@@ -2124,12 +2312,6 @@
   });
 
   const TABS = { tabMatch: 'matchForm', tabBot: 'botForm', tabCreate: 'createForm', tabEnter: 'enterForm' };
-  function pickTab(tab) {
-    for (const [t, form] of Object.entries(TABS)) {
-      show(form, t === tab);
-      $(t).setAttribute('aria-pressed', t === tab);
-    }
-  }
   for (const t of Object.keys(TABS)) $(t).addEventListener('click', () => pickTab(t));
 
   function drawBot() {
@@ -2157,20 +2339,8 @@
 
   // Tìm trận: hỏi máy chủ 2 giây một lần bằng cùng một vé, ghép được thì vào thẳng phòng.
   let hunt = null;
-  function drawKind() {
-    const [min, inc] = R.QUICK[new FormData($('matchForm')).get('kind')];
-    $('matchClock').textContent = `Mỗi bên ${min} phút, cộng ${inc} giây sau mỗi nước.`;
-  }
   $('matchForm').addEventListener('change', drawKind);
   drawKind();
-  function drawHunt() {
-    show('matchPick', !hunt); show('matchWait', !!hunt);
-    if (!hunt) return;
-    const sec = Math.floor((Date.now() - hunt.since) / 1000);
-    $('matchTime').textContent = `Đang tìm đối thủ… ${fmt(sec * 1000)}`;
-    $('matchHint').textContent = sec < 30 ? 'Cứ để trang này mở, có người là vào ván ngay.'
-      : 'Chưa có ai đang tìm cùng loại ván. Bạn có thể chờ tiếp, đánh với máy, hoặc tạo phòng rồi gửi link cho bạn bè.';
-  }
   async function askMatch(h, cancel) {
     let d = null, err = '';
     try {
@@ -2211,31 +2381,6 @@
   setInterval(() => { if (hunt) drawHunt(); }, 1000);
 
   const ROOM_STATE = { waiting: 'Đang chờ người chơi thứ hai', playing: 'Đang đánh dở', over: 'Đã chơi xong' };
-  function roomRow({ id, tk, r }) {
-    const row = document.createElement('div'), a = document.createElement('a');
-    const b = document.createElement('b'), small = document.createElement('small');
-    row.className = 'room';
-    a.href = '?g=' + id;
-    b.textContent = (r && r.name) || localStorage.getItem('xq_name_' + id) || 'Phòng ' + id;
-    small.textContent = !r ? 'Cần nhập lại tên phòng và mật khẩu'
-      : (r.ranked ? 'Xếp hạng. ' : '') + ROOM_STATE[r.status] + (r.saved ? ', đã lưu' : r.status === 'over' ? ', sẽ tự xóa' : '');
-    a.append(b, small);
-    row.append(a);
-    const btn = (label, cls, run) => {
-      const x = document.createElement('button');
-      x.type = 'button'; x.className = 'btn ' + cls; x.textContent = label;
-      x.addEventListener('click', async () => { x.disabled = true; await run(); x.disabled = false; showRecent(); });
-      row.append(x);
-    };
-    if (r && r.you) btn(r.saved ? 'Bỏ lưu' : 'Lưu phòng', 'ghost', () => keepRoom(id, tk, !r.saved));
-    if (r) btn('Xóa', 'danger', async () => {
-      const ask = r.atStake && r.you ? `Ván xếp hạng trong phòng "${b.textContent}" đang đánh dở. Xóa phòng được tính là bạn đầu hàng và bị trừ điểm. Vẫn xóa?`
-        : `Xóa hẳn phòng "${b.textContent}"? Đối thủ cũng sẽ không mở lại được phòng này.`;
-      if (!confirm(ask)) return;
-      if (await post(`/api/games/${id}/delete`, { token: tk }, 'Chưa xóa được phòng')) { forget(id); toast('Đã xóa phòng'); loadMe(); }
-    });
-    return row;
-  }
 
   // Số người online và các ván đang đánh mà người ngoài được xem.
   // Trình duyệt có thể còn giữ trang cũ sau khi game có bản mới. Máy chủ báo dấu của bản mới thì tải lại,
@@ -2281,61 +2426,6 @@
   }
 
   let recentKey = '', recentSeq = 0;
-  async function showRecent() {
-    const seq = ++recentSeq;
-    const ids = recentIds();
-    let rooms = null;
-    if (!ids.length) {
-      rooms = [];
-    } else {
-      const batch = await call('/api/peek', {
-        method: 'POST',
-        body: JSON.stringify({ rooms: ids.map(id => ({ id, token: localStorage.getItem('xq_' + id) || '' })) })
-      }).catch(() => null);
-      if (batch && batch.ok) {
-        const d = await batch.json().catch(() => null);
-        if (d && Array.isArray(d.rooms)) {
-          rooms = d.rooms.map(x => {
-            if (x.missing) { forget(x.id); return null; }
-            return { id: x.id, tk: localStorage.getItem('xq_' + x.id), r: x.ok ? x.r : null };
-          });
-        }
-      } else if (!batch) {
-        rooms = ['offline'];
-      }
-    }
-    // Máy chủ còn chạy bản cũ chưa có /api/peek thì hỏi từng phòng như trước.
-    if (rooms === null) {
-      rooms = await Promise.all(ids.map(async id => {
-        const tk = localStorage.getItem('xq_' + id);
-        const res = await call(`/api/games/${id}?peek=1${tk ? '&token=' + encodeURIComponent(tk) : ''}`, { cache: 'no-store' }).catch(() => null);
-        if (!res) return 'offline';
-        if (res.status === 404) { forget(id); return null; }
-        return { id, tk, r: res.ok ? await res.json().catch(() => null) : null };
-      }));
-    }
-    // Mất mạng, hoặc đã có lần hỏi mới hơn, thì giữ nguyên danh sách đang hiện.
-    if (seq !== recentSeq) return;
-    if (rooms.includes('offline')) {
-      if (!recentKey) $('recentList').textContent = 'Chưa nối được máy chủ, các phòng sẽ hiện lại khi có mạng.';
-      return;
-    }
-    const alive = rooms.filter(Boolean), key = JSON.stringify(alive);
-    if (key === recentKey) return;
-    recentKey = key;
-    $('recentList').replaceChildren(...(alive.length ? alive.map(roomRow) : ['Chưa có phòng nào.']));
-  }
-
-  async function showInvite() {
-    $('home').classList.remove('hidden');
-    show('recentBox', false); show('liveBox', false); show('guide', false);
-    show('lobbyBtn', true);
-    loadMe();
-    pickTab('tabEnter');
-    $('enterHint').textContent = 'Bạn được mời vào một phòng. Nhập tên phòng và mật khẩu mà người mời đã gửi.';
-    const r = await call('/api/games/' + gid, { cache: 'no-store' }).catch(() => null);
-    if (r && r.status === 404) $('enterHint').textContent = 'Phòng này không còn nữa. Hãy xin người mời link mới.';
-  }
 
   // Mỗi địa chỉ web giữ đăng nhập riêng, nên nhắc người mở thẳng trên máy chủ.
   if (['localhost', '127.0.0.1'].includes(location.hostname) && !SITE) {

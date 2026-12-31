@@ -230,8 +230,7 @@
     let v = (a * ph + b * (24 - ph)) / 24 | 0;
     // Bên hơn quân mà không còn Tốt thì phải đủ quân mới thắng được. Đối thủ chỉ còn Vua thì dồn Vua đó vào góc.
     const up = v > 0 ? 0 : 1, lone = men[up ^ 1] === 0;
-    if (men[up] < 11 && men[up] % 10 === 0) v = phase >= 2 && lone ? v : phase < 2 ? 0 : v;
-    else if (men[up] === 20 && phase === 2 && lone && !bishops[up]) v = 0; // hai Mã không chiếu bí được
+    if (men[up] < 11 && men[up] % 10 === 0) { if (phase < 2) v = 0; } else if (men[up] === 20 && phase === 2 && lone && !bishops[up]) v = 0; // hai Mã không chiếu bí được
     if (lone && v) {
       const k = king[up ^ 1], m = king[up], cd = Math.max(3 - (k >> 4), (k >> 4) - 4) + Math.max(3 - (k & 7), (k & 7) - 4);
       const near = 14 - Math.abs((k >> 4) - (m >> 4)) - Math.abs((k & 7) - (m & 7));
@@ -241,8 +240,9 @@
     return (turn ? -v : v) + 10;
   }
 
-  // Bảng nhớ các thế cờ đã xét.
-  const BITS = 19, SIZE = 1 << BITS, tKey = new Int32Array(SIZE), tMove = new Int32Array(SIZE), tVal = new Int16Array(SIZE), tInfo = new Int16Array(SIZE); // info = tầng * 4 + loại (1 đúng, 2 ít nhất, 3 nhiều nhất)
+  // Bảng nhớ các thế cờ đã xét, giữ lại giữa các lần nghĩ. Mỗi thế cờ có hai ngăn kề nhau: ngăn đầu ưu tiên kết quả sâu của lần nghĩ này, ngăn sau luôn nhận kết quả mới.
+  const BITS = 19, SIZE = 1 << BITS, tKey = new Int32Array(SIZE), tMove = new Int32Array(SIZE), tVal = new Int16Array(SIZE), tInfo = new Int16Array(SIZE), tAge = new Uint8Array(SIZE); // info = tầng * 4 + loại (1 đúng, 2 ít nhất, 3 nhiều nhất)
+  let age = 0, tNoise = 0;
   const killers = new Int32Array((MAXPLY + 2) * 2), hist = new Int32Array(16 * 128);
   let nodes = 0, stopped = false, stopAt = 0, maxNodes = Infinity;
   const tick = () => { if (++nodes >= maxNodes || ((nodes & 2047) === 0 && Date.now() > stopAt)) stopped = true; };
@@ -318,9 +318,9 @@
     if (beta > MATE - ply - 1) beta = MATE - ply - 1;
     if (alpha >= beta) return alpha;
 
-    const slot = h1 & (SIZE - 1), wide = beta - alpha > 1;
+    const home = h1 & (SIZE - 2), code = h2, slot = tKey[home] === h2 ? home : tKey[home + 1] === h2 ? home + 1 : -1, wide = beta - alpha > 1;
     let hash = 0;
-    if (tKey[slot] === h2) {
+    if (slot >= 0) {
       hash = tMove[slot];
       const info = tInfo[slot], kind = info & 3;
       let v = tVal[slot];
@@ -385,8 +385,9 @@
       }
     }
     if (!tried) return check ? -MATE + ply : 0;
-    tKey[slot] = h2; tMove[slot] = bestMove; tInfo[slot] = Math.min(depth, 100) * 4 + kind;
-    tVal[slot] = best > BIG ? best + ply : best < -BIG ? best - ply : best;
+    const to = tKey[home] === code || tAge[home] !== age || depth >= tInfo[home] >> 2 ? home : home + 1;
+    tKey[to] = code; tMove[to] = bestMove; tInfo[to] = Math.min(depth, 100) * 4 + kind; tAge[to] = age;
+    tVal[to] = best > BIG ? best + ply : best < -BIG ? best - ply : best;
     return best;
   }
   function hasMen(side) {
@@ -421,9 +422,12 @@
   // pick.info ghi lại số tầng, số thế cờ và điểm (nhìn từ bên đang đi, một Tốt khoảng 100; trên 29000 là thấy chiếu bí).
   function pick(moves, level, from) {
     const L = typeof level === 'string' ? LEVELS[level] : level;
-    setup(moves.length > 1500 ? moves.slice(0) : moves, from);
+    // Ván dài quá sức chứa của HIST thì chỉ đi lại phần cuối, đủ để biết thế cờ có lặp lại không.
+    const cut = moves.length > 1500 ? moves.length - 200 : 0;
+    setup(moves.slice(cut), cut ? moves.slice(0, cut).reduce(C.make, from || C.start()) : from);
     nodes = 0; stopped = false; noise = L.noise || 0; stopAt = Date.now() + L.ms; maxNodes = L.nodes || Infinity;
-    killers.fill(0); hist.fill(0); tKey.fill(0); tInfo.fill(0);
+    killers.fill(0); hist.fill(0); age = (age + 1) & 255;
+    if (noise !== tNoise) { tKey.fill(0); tNoise = noise; } // đổi cấp độ thì điểm đã nhớ không còn đúng
     const list = lists[0], n = gen(list, false), me = turn, careless = Math.random() < (L.slip || 0);
     let root = [];
     for (const m of list.m.slice(0, n)) { make(m); if (!inCheck(me)) root.push({ m, v: 0 }); unmake(); }

@@ -113,7 +113,11 @@
 
   // Hai thế cờ giống nhau khi cùng quân, cùng lượt, cùng quyền nhập thành và cùng khả năng bắt tốt qua đường.
   function key(st) {
-    const ep = st.ep >= 0 && legal(st).some(([f, t]) => t === st.ep && st.b[f].toLowerCase() === 'p') ? st.ep : '';
+    const row = st.white ? 3 : 4, pawn = st.white ? 'P' : 'p'; // Tốt bắt qua đường chỉ có thể đứng ở hai ô cạnh Tốt vừa tiến
+    const ep = st.ep >= 0 && [-1, 1].some(d => {
+      const x = st.ep % 8 + d, f = row * 8 + x;
+      return inside(x, row) && st.b[f] === pawn && !inCheck(make(st, [f, st.ep]), st.white);
+    }) ? st.ep : '';
     return st.b.join('') + (st.white ? 'w' : 'b') + st.castle + ep;
   }
 
@@ -136,9 +140,10 @@
     return all;
   }
 
-  // Ván đã xong chưa, xét sau nước cuối cùng. winner là null khi hòa.
-  function status(moves) {
-    const all = replay(moves), st = all[all.length - 1];
+  // Ván đã xong chưa, xét sau nước cuối cùng. winner là null khi hòa. all là các thế cờ từ đầu ván, do replay trả về.
+  const status = moves => statusOf(replay(moves));
+  function statusOf(all) {
+    const st = all[all.length - 1];
     if (!legal(st).length) return inCheck(st) ? { over: true, winner: st.white ? 'black' : 'red', reason: 'checkmate' } : { over: true, winner: null, reason: 'stalemate' };
     if (dead(st.b)) return { over: true, winner: null, reason: 'material' };
     if (st.half >= 100) return { over: true, winner: null, reason: 'fifty' };
@@ -149,6 +154,34 @@
       if (same >= 3) return { over: true, winner: null, reason: 'threefold' };
     }
     return { over: false };
+  }
+
+  // Những ô quân này có thể tới ở lượt sau, dùng để đặt trước nước đi khi chưa tới lượt. Không xét quân cản, vì bàn cờ còn thay đổi.
+  function aims(st, i) {
+    const c = st.b[i], white = isWhite(c), t = c.toLowerCase(), x = i % 8, y = i >> 3, out = [];
+    const add = (nx, ny) => { if (inside(nx, ny)) out.push([i, ny * 8 + nx]); };
+    if (t === 'p') {
+      const d = white ? -1 : 1, last = y + d === 0 || y + d === 7;
+      for (const dx of [-1, 0, 1]) add(x + dx, y + d);
+      if (y === (white ? 6 : 1)) add(x, y + 2 * d);
+      return last ? out.map(m => [...m, 'q']) : out; // đặt trước nước phong cấp thì luôn phong Hậu
+    }
+    if (t === 'n' || t === 'k') for (const [dx, dy] of t === 'n' ? JUMP : ALL) add(x + dx, y + dy);
+    else for (const [dx, dy] of t === 'b' ? DIAG : t === 'r' ? LINE : ALL) for (let k = 1; k < 8; k++) add(x + dx * k, y + dy * k);
+    if (t === 'k') for (const [k, to] of [['K', i + 2], ['Q', i - 2]]) if (st.castle.includes(white ? k : k.toLowerCase())) out.push([i, to]);
+    return out;
+  }
+
+  // Bản ghi ván cờ theo chuẩn PGN, dán được vào các trang cờ khác. tags là các dòng đầu, result là 1-0, 0-1 hoặc 1/2-1/2.
+  function pgn(moves, tags, result) {
+    const all = replay(moves), clean = s => String(s).replace(/[\\"]/g, '\\$&');
+    const words = [...moves.map((mv, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + san(all[i], mv)), result];
+    const lines = [''];
+    for (const w of words) {
+      const at = lines.length - 1;
+      if (lines[at] && lines[at].length + w.length > 78) lines.push(w); else lines[at] += (lines[at] ? ' ' : '') + w;
+    }
+    return Object.entries({ ...tags, Result: result }).map(([k, v]) => `[${k} "${clean(v)}"]`).join('\n') + '\n\n' + lines.join('\n') + '\n';
   }
 
   // Ký hiệu nước đi quốc tế, ví dụ Nf3, exd5, O-O, e8=Q#.
@@ -238,5 +271,5 @@
     ['Dự Bị Kiện Tướng', 'Candidate Master'], ['Kiện Tướng', 'National Master'], ['Kiện Tướng Quốc Tế', 'International Master'], ['Đại Kiện Tướng', 'Grandmaster'], ['Vua Cờ', 'World Champion']
   ];
 
-  return { RANKS, NAMES, OPENINGS, isWhite, sq, sqName, fromFen, start, attacked, inCheck, make, legal, key, dead, canWin, replay, status, san, read, moveName, openingOf, sameMove, drawSwing };
+  return { RANKS, NAMES, OPENINGS, isWhite, sq, sqName, fromFen, start, attacked, inCheck, make, legal, key, dead, canWin, replay, status, statusOf, aims, pgn, san, read, moveName, openingOf, sameMove, drawSwing };
 });
