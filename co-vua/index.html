@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cờ Vua Online: tìm trận nhanh, đánh với máy, chơi miễn phí</title>
 <meta name="description" content="Chơi cờ vua online miễn phí ngay trên trình duyệt, không cần cài đặt. Tìm trận nhanh, đánh với máy 3 cấp độ, leo 10 bậc xếp hạng, hoặc tạo phòng riêng mời bạn bè. Chạy được trên điện thoại và máy tính.">
+<meta name="theme-color" content="#22262b">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:title" content="Cờ Vua Online">
@@ -13,10 +14,10 @@
 <link rel="canonical" href="https://nhunaru.github.io/co-vua/">
 <meta property="og:url" content="https://nhunaru.github.io/co-vua/">
 <meta property="og:image" content="https://nhunaru.github.io/assets/sharevua.jpg">
-<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "911e80808b03";</script>
+<script>window.XQ_SITE = {"api":"https://api.github.com/repos/nhunaru/nhunaru.github.io/contents/server.json?ref=main"}; window.XQ_BUILD = "3cb72c7ffb54";</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Cờ Vua Online","alternateName":["Co Vua Online","Chơi cờ vua online"],"description":"Chơi cờ vua online miễn phí trên trình duyệt: tìm trận nhanh, đánh với máy, xếp hạng, tạo phòng mời bạn bè.","genre":"Board game","inLanguage":"vi","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"}}</script>
 <style>
-  /* Màu của trang đi theo kiểu bàn cờ đang chọn. l, d: ô sáng, ô tối. mv: ô vừa đi. go: nút chính. */
+  /* Màu của trang đi theo kiểu bàn cờ đang chọn và nền sáng hay tối (data-mode ở thẻ html, đây là nền tối). l, d: ô sáng, ô tối. mv: ô vừa đi. go: nút chính. */
   :root {
     --l:#eff0dc; --d:#74a05f; --mv:rgba(255,222,60,.55);
     --bg:#22262b; --card:#2c3138; --deep:#1a1d21; --ink:#f1f3f5; --soft:#a9b1bb; --btn:#3a4048; --cur:#4a515b; --line:rgba(255,255,255,.1);
@@ -29,25 +30,37 @@
   }
   :root.nocoord { --g:0px; } /* tắt chữ và số thì bàn cờ lấy luôn phần lề đó */
   .nocoord #names { display:none; }
+  /* Màu bàn cờ của từng kiểu, giống nhau ở nền sáng và nền tối */
   [data-kieu=xanh-la] { --l:#eff0dc; --d:#74a05f; }
   [data-kieu=xanh-duong] { --l:#e6edf3; --d:#6f97bd; --go:#7fb2e2; --goink:#0c1c2b; }
   [data-kieu=nau] { --l:#f0dcbb; --d:#b58560; --go:#dba873; --goink:#281708; }
   [data-kieu=xam] { --l:#e4e6e9; --d:#8b929c; --go:#c6ccd4; --goink:#1a1d21; }
-  [data-kieu=keo-ngot], [data-kieu=san-ho], [data-kieu=bien-xanh] {
-    --line:rgba(60,40,60,.14); --bad:#a5342a; --good:#2b6e3c; --stop:#ff968a; --stopink:#4a1a14; --zebra:rgba(0,0,0,.035); --sh:0 2px 14px rgba(60,40,60,.1); --onink:#fff; color-scheme:light;
+  [data-kieu=keo-ngot] { --l:#ffffb5; --d:#cbaacb; --mv:rgba(171,222,230,.88); --go:#cbaacb; --goink:#33253a; --bg:#29232c; --card:#352d39; --deep:#1f1a22; --btn:#463b4b; --cur:#5a4d61; }
+  [data-kieu=san-ho] { --l:#fff3ec; --d:#ffc5bf; --mv:rgba(255,240,130,.8); --go:#ff968a; --goink:#40160f; --bg:#2b2321; --card:#382d2a; --deep:#201a18; --btn:#4a3b37; --cur:#604e49; }
+  [data-kieu=bien-xanh] { --l:#eceae4; --d:#a2e1db; --mv:rgba(255,255,181,.85); --go:#55cbcd; --goink:#0f3536; --bg:#1f292a; --card:#283536; --deep:#172021; --btn:#35474a; --cur:#455c60; }
+  /* Nền sáng */
+  :root[data-mode=light] {
+    --bg:#eef0f3; --card:#fff; --deep:#e6e9ee; --ink:#22272e; --soft:#59626d; --btn:#dde2e8; --cur:#c9d1da; --line:rgba(25,35,50,.15);
+    --go:#6fb04f; --goink:#0f1c08; --bad:#a5342a; --good:#2b6e3c; --stop:#b8443c; --stopink:#fff; --on:#2f3a46; --onink:#fff; --zebra:rgba(0,0,0,.035);
+    --sh:0 2px 14px rgba(40,50,65,.12); color-scheme:light;
   }
-  [data-kieu=keo-ngot] { --l:#ffffb5; --d:#cbaacb; --mv:rgba(171,222,230,.88); --bg:#f4eaf4; --card:#fffdfa; --deep:#ebdfeb; --ink:#46384a; --soft:#736078; --btn:#abdee6; --cur:#f3b0c3; --go:#cbaacb; --goink:#33253a; --on:#2a7884; }
-  [data-kieu=san-ho] { --l:#fff3ec; --d:#ffc5bf; --mv:rgba(255,240,130,.8); --bg:#fff1e9; --card:#fffdfb; --deep:#ffe6d9; --ink:#54362f; --soft:#8a5b50; --btn:#ffc5bf; --cur:#ffd8be; --go:#ff968a; --goink:#40160f; --on:#a83c2f; }
-  [data-kieu=bien-xanh] { --l:#eceae4; --d:#a2e1db; --mv:rgba(255,255,181,.85); --bg:#e8f6f4; --card:#fffefc; --deep:#d9efec; --ink:#2d4748; --soft:#4f7071; --btn:#a2e1db; --cur:#ffdbcc; --go:#55cbcd; --goink:#0f3536; --on:#267778; }
+  [data-mode=light] [data-kieu=xanh-duong] { --go:#6ea6dc; }
+  [data-mode=light] [data-kieu=nau] { --go:#cf985f; }
+  [data-mode=light] [data-kieu=xam] { --go:#5b6673; --goink:#fff; }
+  [data-mode=light] :is([data-kieu=keo-ngot], [data-kieu=san-ho], [data-kieu=bien-xanh]) { --line:rgba(60,40,60,.14); --stop:#ff968a; --stopink:#4a1a14; --sh:0 2px 14px rgba(60,40,60,.1); }
+  [data-mode=light] [data-kieu=keo-ngot] { --bg:#f4eaf4; --card:#fffdfa; --deep:#ebdfeb; --ink:#46384a; --soft:#6e5b73; --btn:#abdee6; --cur:#f3b0c3; --on:#2a7884; }
+  [data-mode=light] [data-kieu=san-ho] { --bg:#fff1e9; --card:#fffdfb; --deep:#ffe6d9; --ink:#54362f; --soft:#8a5b50; --btn:#ffc5bf; --cur:#ffd8be; --on:#a83c2f; }
+  [data-mode=light] [data-kieu=bien-xanh] { --bg:#e8f6f4; --card:#fffefc; --deep:#d9efec; --ink:#2d4748; --soft:#4f7071; --btn:#a2e1db; --cur:#ffdbcc; --on:#267778; }
 
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; color:var(--ink); background:var(--bg); font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display:flex; flex-direction:column; align-items:center; padding:10px 14px 28px; }
   header { width:100%; max-width:1080px; min-height:44px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
   body:has(#game:not(.hidden)) header { max-width:calc(var(--b) + var(--g) + var(--side)); }
   header nav { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }
-  #muteBtn { display:flex; align-items:center; min-height:42px; padding:0 12px; }
+  #muteBtn, #modeBtn { display:flex; align-items:center; min-height:42px; padding:0 12px; }
   #muteBtn.hidden { display:none; }
-  #muteBtn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  [data-mode=dark] .moon, [data-mode=light] .sun { display:none; }
+  #muteBtn svg, #modeBtn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   #muteBtn .no, #muteBtn[aria-pressed=true] .yes { display:none; }
   #muteBtn[aria-pressed=true] { color:var(--bad); } #muteBtn[aria-pressed=true] .no { display:inline; }
   h1 { margin:0; font-size:23px; line-height:1.1; }
@@ -152,7 +165,8 @@
   #pieces img { position:absolute; width:12.5%; height:12.5%; -webkit-user-drag:none; }
   #pieces img.mine { cursor:grab; touch-action:none; }
   #pieces img.drag { z-index:9; cursor:grabbing; transform:scale(1.12); filter:drop-shadow(0 6px 5px rgba(0,0,0,.3)); }
-  [data-kieu=san-ho] :is(#board, .mini) { box-shadow:0 0 0 2px #efb3ab; } /* ô sáng gần trùng màu nền trang nên cần viền */
+  [data-mode=light] :is(#board, .mini) { box-shadow:0 0 0 1px rgba(25,35,50,.18); }
+  [data-mode=light] [data-kieu=san-ho] :is(#board, .mini) { box-shadow:0 0 0 2px #efb3ab; } /* ô sáng gần trùng màu nền trang nên cần viền */
   .mv, .sel { background:var(--mv); }
   .sel { box-shadow:inset 0 0 0 calc(var(--b) * .005) rgba(20,25,20,.28); }
   .hint { background:rgba(74,144,226,.55); }
@@ -214,7 +228,7 @@
   #moveList button[aria-current=true] { background:var(--cur); }
   #moveList img { width:20px; height:20px; }
   /* Quân đen trên nền tối thì làm sáng lên cho dễ thấy */
-  body:not([data-kieu=keo-ngot], [data-kieu=san-ho], [data-kieu=bien-xanh]) :is(#moveList, .eat, .duo, .ava) img[src*='vuacob'] { filter:brightness(1.75); }
+  [data-mode=dark] :is(#moveList, .eat, .duo, .ava) img:is([src*='vuacob'], [src*='vuakeob'], [src*='vuasanb'], [src*='vuabienb']) { filter:brightness(1.75); }
   .note { margin:8px 0 0; font-size:14px; line-height:1.45; color:var(--soft); }
   #moveList .note, #chatList .note { margin:6px 16px; }
   #chatList { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:4px 16px; }
@@ -378,7 +392,13 @@
     .info { margin:0; border-radius:0; padding:12px 14px; }
     .info .tabs, #moveList, #chatList { margin-left:-14px; margin-right:-14px; }
     #moveList, #chatList { flex:none; height:230px; }
-    header nav { gap:6px; }
+    header { gap:8px 6px; }
+    header h1 { order:-2; font-size:21px; }
+    #modeBtn { order:-1; margin-left:auto; } /* ở sảnh thì nằm cùng hàng với tên game, hàng nút xuống dưới */
+    body:has(#game:not(.hidden)) #modeBtn { order:0; margin-left:0; }
+    #muteBtn, #modeBtn { min-height:38px; padding:0 10px; }
+    header nav { gap:6px; margin-left:0; }
+    body:has(#game:not(.hidden)) header nav { margin-left:auto; }
     header nav .btn { padding:9px 10px; font-size:14px; }
     .onboard { width:94%; padding:12px; }
     .onboard .big { font-size:25px; }
@@ -397,7 +417,8 @@
 </style>
 </head>
 <body>
-<script>document.body.dataset.kieu = localStorage.getItem('cv_kieu') || 'xanh-la'; document.documentElement.classList.toggle('nocoord', localStorage.getItem('cv_coord') === 'off');</script>
+<script>document.body.dataset.kieu = localStorage.getItem('cv_kieu') || 'xanh-la'; document.documentElement.classList.toggle('nocoord', localStorage.getItem('cv_coord') === 'off');
+document.documentElement.dataset.mode = localStorage.getItem('xq_mode') || (/keo-ngot|san-ho|bien-xanh/.test(document.body.dataset.kieu) ? 'light' : 'dark');</script>
 
 <header>
   <h1><a href="./">Cờ Vua Online</a></h1>
@@ -405,6 +426,7 @@
   <button id="skinBtn2" class="btn ghost hidden" type="button">Kiểu bàn cờ</button>
   <button id="rankBtn" class="btn ghost hidden" type="button">Bảng xếp hạng</button>
   <button id="muteBtn" class="btn ghost hidden" type="button"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="yes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></nav>
+  <button id="modeBtn" class="btn ghost" type="button"><svg viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></g><path class="moon" d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/></svg></button>
   <a id="lobbyBtn" class="btn ghost hidden" href="./">Ra sảnh</a>
 </header>
 <p id="offBar" class="hidden" role="status">Chưa nối được máy chủ game. Hãy kiểm tra mạng rồi cứ để trang này mở, nối được là trang tự chạy tiếp.</p>
@@ -882,6 +904,21 @@
 
   // Sang ván mới thì ngắt nhạc và lời trêu còn dở của ván trước.
   function hush() { for (const s of playing) s.stop(); }
+
+  // Nền sáng hay tối. Chọn ở một game thì game kia cũng theo; chưa chọn bao giờ thì lấy nền vốn có của trang (ownMode).
+  function drawMode() {
+    const m = localStorage.getItem('xq_mode'), mode = m === 'light' || m === 'dark' ? m : ownMode();
+    document.documentElement.dataset.mode = mode;
+    const say = mode === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối';
+    $('modeBtn').title = say;
+    $('modeBtn').setAttribute('aria-label', say);
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor; // thanh trên cùng của điện thoại
+  }
+
+  function flipMode() {
+    localStorage.setItem('xq_mode', document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark');
+    drawMode();
+  }
 
   function drawSound() {
     $('soundBtn').textContent = soundOn ? 'Tắt tiếng' : 'Bật tiếng';
@@ -1458,10 +1495,15 @@
     })));
     for (const im of document.querySelectorAll('img[data-p]')) im.src = pieceSrc(im.dataset.p);
   }
+  // Chưa chọn nền thì ba kiểu màu kẹo dùng nền sáng, bốn kiểu cơ bản dùng nền tối.
+  const ownMode = () => (['keo-ngot', 'san-ho', 'bien-xanh'].includes(kieu) ? 'light' : 'dark');
+  $('modeBtn').addEventListener('click', flipMode);
+  addEventListener('storage', e => { if (e.key === 'xq_mode') drawMode(); }); // đổi ở thẻ khác thì thẻ này đổi theo
   function useSkin(id) {
     kieu = id;
     localStorage.setItem('cv_kieu', id);
     document.body.dataset.kieu = id;
+    drawMode();
     drawMini();
     for (const el of sprites.values()) el.remove();
     sprites.clear();
